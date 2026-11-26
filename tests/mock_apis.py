@@ -299,10 +299,15 @@ def fake_idee(prompt):
 @app.post("/anthropic/v1/messages")
 async def messages(request: Request):
     body = await request.json()
-    tool = (body.get("tool_choice") or {}).get("name")
+    choice = body.get("tool_choice") or {}
+    if choice.get("type") in ("tool", "any"):  # comme les modèles Claude récents
+        return JSONResponse({"type": "error", "error": {"type": "invalid_request_error",
+                             "message": 'tool_choice: type "tool" and "any" are not supported for this model.'}}, 400)
+    fakes = {"tri": fake_tri, "evaluation_bug": fake_bug, "evaluation_feature": fake_idee}
+    noms = [t["name"] for t in body.get("tools", [])]
+    tool = noms[0] if len(noms) == 1 and noms[0] in fakes else None
     calls.append(f"claude {tool or 'agent'}")
     prompt = body["messages"][0]["content"]
-    fakes = {"tri": fake_tri, "evaluation_bug": fake_bug, "evaluation_feature": fake_idee}
     if tool in fakes:
         return {"id": "msg", "type": "message", "role": "assistant", "model": body.get("model"), "stop_reason": "tool_use",
                 "content": [{"type": "tool_use", "id": "toolu_1", "name": tool, "input": fakes[tool](prompt)}],

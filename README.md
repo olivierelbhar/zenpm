@@ -68,7 +68,7 @@ Menu **Credentials** → **Add credential** :
 - type « Anthropic », avec la clé Claude, nommé exactement **Claude · ZenPM**.
 
 ### 4. Importer les workflows
-**Workflows** → **Import from File**, pour chacun des trois fichiers du dossier `workflows/`. Ouvrez-les : un nœud marqué en rouge attend son identifiant, choisissez Notion ou Claude dans la liste.
+**Workflows** → **Import from File**, pour chacun des trois fichiers du dossier `workflows/`. Ouvrez-les et, dans **chaque** nœud Notion ou Claude, **choisissez** l'identifiant dans la liste, même si son nom est déjà affiché : à l'import, n8n affiche le nom mais ne relie pas l'identifiant (erreur « Credentials not found » sinon). Workflow 1 : 12 nœuds Notion et 3 nœuds Claude ; workflow 2 : 1 nœud ; workflow 3 : le nœud Claude et les 5 outils.
 
 ### 5. Brancher vos bases Notion
 - **Workflow 1** : nœud **⚙️ Paramètres**, remplacez `db_requetes`, `db_bugs`, `db_idees`, `db_initiatives` et `db_okr` par vos identifiants.

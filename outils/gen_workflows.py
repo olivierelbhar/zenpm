@@ -67,10 +67,13 @@ def notion_http(name, pos, method, url_expr, body_expr, notes="", execute_once=F
 
 
 def claude_http(name, pos, notes=""):
-    body = ("={{ JSON.stringify({ model: " + PARAM + ".modele, max_tokens: 4096, system: $json.systeme, "
-            "messages: [{ role: 'user', content: $json.prompt }], "
-            "tools: [{ name: $json.outil, description: 'Enregistre la réponse au format attendu.', input_schema: JSON.parse($json.format_de_reponse) }], "
-            "tool_choice: { type: 'tool', name: $json.outil } }) }}")
+    # Les modèles Claude récents refusent l'appel d'outil forcé (tool_choice « tool ») :
+    # on laisse Claude choisir (« auto ») et on lui demande explicitement d'appeler l'outil.
+    # Le nœud de contrôle qui suit refuse toute réponse sans appel d'outil.
+    body = ("={{ JSON.stringify({ model: " + PARAM + ".modele, max_tokens: 16000, system: $json.systeme, "
+            "messages: [{ role: 'user', content: $json.prompt + '\\n\\nRéponds uniquement en appelant l\\'outil « ' + $json.outil + ' » avec le format demandé, sans texte autour.' }], "
+            "tools: [{ name: $json.outil, description: 'Enregistre la réponse au format attendu. À appeler une seule fois.', input_schema: JSON.parse($json.format_de_reponse) }], "
+            "tool_choice: { type: 'auto' } }) }}")
     n = {
         "parameters": {
             "method": "POST",
