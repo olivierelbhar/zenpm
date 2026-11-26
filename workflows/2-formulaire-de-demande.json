@@ -1,0 +1,192 @@
+{
+  "id": "zenpmFormulaire",
+  "name": "ZenPM · 2. Formulaire de demande",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Une demande pour l'équipe produit",
+        "formDescription": "Signalez un problème ou proposez une amélioration. Votre demande arrive directement chez l'équipe produit.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Votre nom et votre entreprise",
+              "placeholder": "Ex. Karim Benali (BTP Horizon)",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Vous êtes",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Client"
+                  },
+                  {
+                    "option": "Customer care"
+                  },
+                  {
+                    "option": "Ops"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Votre message",
+              "fieldType": "textarea",
+              "placeholder": "Décrivez le problème ou le besoin",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "formSubmittedText": "Merci, votre demande a bien été transmise à l'équipe produit."
+        }
+      },
+      "id": "906132d2-84f1-4795-8ede-72614e79bd4b",
+      "name": "📝 Formulaire de demande",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "2f95cae7-78d3-4c53-8abd-8b7eb0fe5840"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b0a8fc2c-3eea-4ddb-9056-a64e6e54607c",
+              "name": "db_requetes",
+              "value": "42475cfc944d818397a5df8e36446e70",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {},
+        "includeOtherFields": true
+      },
+      "id": "ccb8834a-4606-40cb-a227-290fc0cfe46d",
+      "name": "⚙️ Paramètres",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ],
+      "notes": "Identifiant de la base Requêtes entrantes",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Transforme la réponse du formulaire en requête Notion au statut « Nouveau ».\nconst r = $input.first().json;\nconst message = String(r['Votre message'] || '').trim();\nconst premierePhrase = message.split(/(?<=[.!?])\\s/)[0];\nconst titre = premierePhrase.length <= 60 ? premierePhrase : premierePhrase.slice(0, 59) + '…';\nconst texte = t => [{ text: { content: String(t).slice(0, 2000) } }];\nreturn [{ json: { notion_body: {\n  parent: { database_id: $('⚙️ Paramètres').first().json.db_requetes },\n  properties: {\n    'Titre': { title: texte(titre) },\n    'Message': { rich_text: texte(message) },\n    'Demandeur': { rich_text: texte(r['Votre nom et votre entreprise'] || 'Anonyme') },\n    'Origine': { select: { name: r['Vous êtes'] || 'Client' } },\n    'Canal': { select: { name: 'Formulaire' } },\n    'Date': { date: { start: new Date().toISOString().slice(0, 10) } },\n    'Statut': { status: { name: 'Nouveau' } },\n  },\n} } }];"
+      },
+      "id": "52fae156-5f24-4d92-a24d-d5c69c7dea5a",
+      "name": "🧹 Préparer la requête",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.notion.com/v1/pages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "notionApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Notion-Version",
+              "value": "2022-06-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.notion_body) }}",
+        "options": {}
+      },
+      "id": "528fceb5-8a01-459e-b019-2ed65fb99c1d",
+      "name": "📥 Notion · Créer la requête",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        300
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "zenpmNotion",
+          "name": "Notion · ZenPM"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "notes": "Statut Nouveau",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "content": "## Formulaire de demande\nUne page publique où un client, le customer care ou les ops déposent une demande. Elle arrive dans « Requêtes entrantes » au statut Nouveau, prête pour l'analyse.\n\nChez Believe, c'est l'équivalent du formulaire Slack des ops et du board du customer care. D'autres canaux (Gmail, Zendesk, Slack) se brancheraient de la même façon.",
+        "width": 560,
+        "height": 220
+      },
+      "id": "c39c15a2-0c68-40f2-b3e3-c5a40a0cf34a",
+      "name": "Note 8c31f",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "📝 Formulaire de demande": {
+      "main": [
+        [
+          {
+            "node": "⚙️ Paramètres",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "⚙️ Paramètres": {
+      "main": [
+        [
+          {
+            "node": "🧹 Préparer la requête",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🧹 Préparer la requête": {
+      "main": [
+        [
+          {
+            "node": "📥 Notion · Créer la requête",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false,
+  "tags": []
+}

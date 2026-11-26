@@ -1,0 +1,1390 @@
+{
+  "id": "zenpmAnalyse",
+  "name": "ZenPM · 1. Analyser les requêtes",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "8eac7ffd-4bb7-4386-b56b-add42aad5fae",
+      "name": "▶️ Lancer l'analyse",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 2
+            }
+          ]
+        }
+      },
+      "id": "5eec5ea4-4a12-4ea4-af96-35630f69e821",
+      "name": "⏱ Toutes les 2 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        480
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0af88652-e6a8-4481-b680-6db91ae9e324",
+              "name": "notion_api",
+              "value": "https://api.notion.com/v1",
+              "type": "string"
+            },
+            {
+              "id": "9f0f8523-0e7b-4cee-9b7e-0c543735a00e",
+              "name": "claude_api",
+              "value": "https://api.anthropic.com/v1",
+              "type": "string"
+            },
+            {
+              "id": "3859cbd0-9e4d-462d-b688-cf8845b508bf",
+              "name": "modele",
+              "value": "claude-sonnet-5-5",
+              "type": "string"
+            },
+            {
+              "id": "ef6cf6c8-0d22-4f87-876f-5a05a70e8947",
+              "name": "db_requetes",
+              "value": "42475cfc944d818397a5df8e36446e70",
+              "type": "string"
+            },
+            {
+              "id": "9c756950-3b9d-4d05-8f5f-c4ee985c0494",
+              "name": "db_bugs",
+              "value": "42475cfc944d81e2a611c9a53772cb02",
+              "type": "string"
+            },
+            {
+              "id": "9222a81c-800f-4d82-9e66-cf30f523ff22",
+              "name": "db_idees",
+              "value": "42475cfc944d816e8f3cc4c65285d200",
+              "type": "string"
+            },
+            {
+              "id": "6f59931d-5409-4a60-8a14-2b2a2e7cbf6a",
+              "name": "db_initiatives",
+              "value": "42475cfc944d810b9342c8ca6ed9bc65",
+              "type": "string"
+            },
+            {
+              "id": "9c7b79c2-f87a-47b4-9bc9-3c8ee065aa17",
+              "name": "db_okr",
+              "value": "42475cfc944d81f49afae1940a0d35cc",
+              "type": "string"
+            },
+            {
+              "id": "f302566b-865a-48e3-ae71-cb166aa06212",
+              "name": "contexte_produit",
+              "value": "## L'entreprise\n- Startup SaaS qui édite **Cadence**, un outil de gestion de projet pour PME, agences et entreprises du BTP et des services.\n- 180 comptes clients, environ 4 000 utilisateurs actifs par mois.\n- Environ 1 200 utilisateurs travaillent sur le terrain (chantiers, interventions) et utilisent surtout un téléphone ou une tablette.\n- 25 comptes « entreprise » de plus de 50 sièges représentent 45 % du revenu récurrent. Les autres comptes ont de 3 à 50 sièges.\n\n## Le produit\n- Application web (React). Pas d'application mobile native : le site est seulement partiellement adapté aux petits écrans.\n- Fonctions principales : projets, tâches, planning Gantt, commentaires, pièces jointes, tableau de bord, exports PDF.\n- Intégrations existantes : Google Agenda, SSO Microsoft (Entra ID). Pas d'intégration Slack ni Teams.\n\n## L'équipe\n- 2 squads de 4 développeurs, 1 designer partagé, 1 QA.\n- Capacité totale d'environ 8 semaines-personne de développement par semaine calendaire.\n\n## Les utilisateurs de ZenPM\n- Le PO, submergé par les retours du customer care, des ops et des clients, qui arrivent par email, tickets, commentaires et messagerie.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "93113aa0-a2eb-4877-b21a-7525e04a370b",
+      "name": "⚙️ Paramètres",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        380
+      ],
+      "notes": "Identifiants des bases Notion, modèle Claude, contexte produit",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('⚙️ Paramètres').first().json.notion_api }}/databases/{{ $('⚙️ Paramètres').first().json.db_requetes }}/query",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "notionApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Notion-Version",
+              "value": "2022-06-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"page_size\": 100}",
+        "options": {}
+      },
+      "id": "5e450ecb-ebc3-4905-899e-e00c6b0d185f",
+      "name": "📥 Notion · Lire les requêtes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        380
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "zenpmNotion",
+          "name": "Notion · ZenPM"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('⚙️ Paramètres').first().json.notion_api }}/databases/{{ $('⚙️ Paramètres').first().json.db_bugs }}/query",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "notionApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Notion-Version",
+              "value": "2022-06-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"page_size\": 100}",
+        "options": {}
+      },
+      "id": "1b5372c8-61f8-4432-a81d-599b9346675a",
+      "name": "🐞 Notion · Lire les bugs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        380
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "zenpmNotion",
+          "name": "Notion · ZenPM"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('⚙️ Paramètres').first().json.notion_api }}/databases/{{ $('⚙️ Paramètres').first().json.db_idees }}/query",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "notionApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Notion-Version",
+              "value": "2022-06-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"page_size\": 100}",
+        "options": {}
+      },
+      "id": "eefd5c52-e9ae-4cbd-b7e0-6476c8e58ed8",
+      "name": "💡 Notion · Lire les idées",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        380
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "zenpmNotion",
+          "name": "Notion · ZenPM"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('⚙️ Paramètres').first().json.notion_api }}/databases/{{ $('⚙️ Paramètres').first().json.db_initiatives }}/query",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "notionApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Notion-Version",
+              "value": "2022-06-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"page_size\": 100}",
+        "options": {}
+      },
+      "id": "34df32eb-f5a8-46cb-88cf-103304ef6b49",
+      "name": "🧭 Notion · Lire les initiatives",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        380
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "zenpmNotion",
+          "name": "Notion · ZenPM"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('⚙️ Paramètres').first().json.notion_api }}/databases/{{ $('⚙️ Paramètres').first().json.db_okr }}/query",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "notionApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Notion-Version",
+              "value": "2022-06-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"page_size\": 100}",
+        "options": {}
+      },
+      "id": "2044990f-aec5-4f9e-be43-55dad485d6ea",
+      "name": "🎯 Notion · Lire les OKR",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        380
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "zenpmNotion",
+          "name": "Notion · ZenPM"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const lireTexte = p => (p?.title || p?.rich_text || []).map(t => t.plain_text).join('');\nconst lireRef = p => p?.unique_id ? `${p.unique_id.prefix}-${p.unique_id.number}` : '';\nconst formatRequete = r => `- ${r.ref} | ${r.date} | ${r.demandeur} | ${r.origine} | ${r.canal}\\n  Titre : ${r.titre}\\n  Message : « ${r.message} »`;\n\n// Rassemble ce qui a été lu dans Notion et le met en forme pour Claude.\nconst requetes = $('📥 Notion · Lire les requêtes').first().json.results.map(p => ({\n  id: p.id,\n  ref: lireRef(p.properties['Réf']),\n  titre: lireTexte(p.properties['Titre']),\n  message: lireTexte(p.properties['Message']),\n  demandeur: lireTexte(p.properties['Demandeur']),\n  origine: p.properties['Origine']?.select?.name || '',\n  canal: p.properties['Canal']?.select?.name || '',\n  date: p.properties['Date']?.date?.start || '',\n  statut: p.properties['Statut']?.status?.name || '',\n  sujets: [...(p.properties['Bug']?.relation || []), ...(p.properties['Idée']?.relation || [])].map(r => r.id),\n}));\n\nconst nouvelles = requetes.filter(r => r.statut === 'Nouveau');\nif (nouvelles.length === 0) return [];   // rien de nouveau : l'analyse s'arrête ici\n\nconst lireSujet = (p, type, champBesoin) => ({\n  id: p.id,\n  ref: lireRef(p.properties['Réf']),\n  type,\n  titre: lireTexte(p.properties['Titre']),\n  zone: p.properties['Zone produit']?.select?.name || '',\n  besoin: lireTexte(p.properties[champBesoin]),\n  statut: p.properties['Statut']?.status?.name || '',\n  rang: p.properties['Rang']?.number ?? null,\n});\nconst bugs = $('🐞 Notion · Lire les bugs').first().json.results.map(p => lireSujet(p, 'Bug', 'Description'));\nconst idees = $('💡 Notion · Lire les idées').first().json.results.map(p => lireSujet(p, 'Feature', 'Besoin'));\nconst sujets = [...bugs, ...idees];\nconst actifs = sujets.filter(s => !['Terminé', 'Rejeté', 'Livrée', 'Écartée'].includes(s.statut));\n\nconst initiatives = $('🧭 Notion · Lire les initiatives').first().json.results\n  .map(p => ({ id: p.id, ref: lireRef(p.properties['Réf']), nom: lireTexte(p.properties['Nom']),\n               nature: p.properties['Nature']?.select?.name || 'Initiative', statut: p.properties['Statut']?.select?.name || '',\n               couvre: lireTexte(p.properties[\"Ce qu'elle couvre\"]) }))\n  .filter(i => i.statut !== 'Abandonnée');\n\nconst okrActifs = $('🎯 Notion · Lire les OKR').first().json.results\n  .filter(p => p.properties['Actif']?.checkbox)\n  .map(p => ({ id: p.id, ref: lireRef(p.properties['Réf']), objectif: lireTexte(p.properties['Objectif']), kr: lireTexte(p.properties['Key result']) }));\n\nreturn [{ json: {\n  requetes, nouvelles, sujets, initiatives, okrActifs,\n  classementAvant: Object.fromEntries(sujets.map(s => [s.id, s.rang])),   // photo des deux classements avant l'analyse\n  texte_requetes: nouvelles.map(formatRequete).join('\\n'),\n  texte_backlog: actifs.map(s => `- ${s.ref} | ${s.type === 'Bug' ? 'Bug' : 'Idée'} | ${s.titre} | zone : ${s.zone} | besoin : ${s.besoin}`).join('\\n') || '(aucun pour le moment)',\n  texte_okr: okrActifs.map(o => `- ${o.ref} | ${o.objectif} | KR : ${o.kr}`).join('\\n') || '(aucun OKR actif)',\n  texte_initiatives: initiatives.map(i => `- ${i.ref} | ${i.nature} | ${i.nom} | ${i.statut} | couvre : ${i.couvre}`).join('\\n') || '(aucune initiative)',\n}}];"
+      },
+      "id": "5fa617bd-1064-4439-9df4-9aa6fa743ab8",
+      "name": "🧹 Préparer les données",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        380
+      ],
+      "notes": "S'arrête s'il n'y a rien de nouveau",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1695731-300a-4aee-8711-21c6fa7c73df",
+              "name": "systeme",
+              "value": "=Tu assistes le Product Owner d'une startup SaaS qui édite un outil de gestion de projet. Tu travailles en français. Tu proposes, le PO décide : tes sorties sont des propositions argumentées, jamais des décisions. Quand une information manque, tu le dis, tu baisses ton niveau de confiance et tu listes les questions à poser. Une estimation est une estimation : tu ne présentes jamais un chiffre inventé comme un fait.\n\nContexte produit :\n{{ $('⚙️ Paramètres').first().json.contexte_produit }}",
+              "type": "string"
+            },
+            {
+              "id": "c72e501b-876d-4f38-a86f-a7dcd43ced09",
+              "name": "prompt",
+              "value": "=Voici des requêtes entrantes qui n'ont pas encore été traitées, puis les bugs et les idées déjà connus.\n\nTa mission :\n1. Classer chaque requête : « Bug » (quelque chose qui fonctionnait ou devrait fonctionner et ne fonctionne pas : il ira dans le kanban des bugs) ou « Feature » (une capacité qui n'existe pas : elle deviendra une idée de product discovery). Une requête qui n'est ni l'un ni l'autre (question d'usage, remerciement, spam) va dans « ignored » avec la raison.\n2. Regrouper les requêtes qui expriment le même besoin, même formulé différemment : 15 clients qui demandent la même chose doivent donner un seul sujet. Ne regroupe pas deux besoins différents de la même zone : « icônes des jalons » et « chemin critique » sont deux idées distinctes.\n3. Si un groupe correspond à un bug ou une idée déjà connu, renseigner sa réf dans sujet_ref au lieu d'en créer un nouveau. Seulement si c'est vraiment le même besoin et le même type.\n4. Pour chaque nouveau sujet : la zone produit, un titre précis (zone ou objet + changement concret, ex. « Gantt : icône losange pour distinguer les jalons », jamais « Amélioration du Gantt ») et le besoin en une phrase.\n\nChaque requête doit apparaître exactement une fois (dans un groupe ou dans ignored).\n\n## Requêtes à traiter\n{{ $json.texte_requetes }}\n\n## Bugs et idées déjà connus\n{{ $json.texte_backlog }}",
+              "type": "string"
+            },
+            {
+              "id": "89708a5a-3150-40b0-96dc-ae2296e6a4d0",
+              "name": "outil",
+              "value": "tri",
+              "type": "string"
+            },
+            {
+              "id": "5453d65b-6077-43b7-b8e4-3c6214f9a270",
+              "name": "format_de_reponse",
+              "value": "{\n \"type\": \"object\",\n \"required\": [\n  \"groups\",\n  \"ignored\"\n ],\n \"properties\": {\n  \"groups\": {\n   \"type\": \"array\",\n   \"items\": {\n    \"type\": \"object\",\n    \"required\": [\n     \"request_refs\",\n     \"sujet_ref\",\n     \"type\",\n     \"zone\",\n     \"titre\",\n     \"besoin\",\n     \"raison\"\n    ],\n    \"properties\": {\n     \"request_refs\": {\n      \"type\": \"array\",\n      \"items\": {\n       \"type\": \"string\"\n      },\n      \"description\": \"Réfs des requêtes regroupées, ex. ['REQ-PO-2', 'REQ-PO-5']\"\n     },\n     \"sujet_ref\": {\n      \"type\": [\n       \"string\",\n       \"null\"\n      ],\n      \"description\": \"Réf du bug (BUG-PO-x) ou de l'idée (IDEE-PO-x) existant si c'est le même besoin, sinon null\"\n     },\n     \"type\": {\n      \"type\": \"string\",\n      \"enum\": [\n       \"Bug\",\n       \"Feature\"\n      ],\n      \"description\": \"Bug → kanban des bugs ; Feature → idée de product discovery\"\n     },\n     \"zone\": {\n      \"type\": \"string\",\n      \"enum\": [\n       \"Gantt & planification\",\n       \"Tâches & kanban\",\n       \"Mobile & terrain\",\n       \"Collaboration & notifications\",\n       \"Temps & ressources\",\n       \"Reporting & tableaux de bord\",\n       \"Intégrations\",\n       \"Administration & sécurité\",\n       \"Imports & exports\"\n      ],\n      \"description\": \"Zone du produit concernée\"\n     },\n     \"titre\": {\n      \"type\": \"string\",\n      \"description\": \"Titre précis, 10 mots maximum : zone ou objet + changement concret. Ex. « Gantt : icône losange pour distinguer les jalons »\"\n     },\n     \"besoin\": {\n      \"type\": \"string\",\n      \"description\": \"Le besoin utilisateur en une phrase, sans solution imposée\"\n     },\n     \"raison\": {\n      \"type\": \"string\",\n      \"description\": \"Pourquoi ce regroupement et ce type, en une phrase\"\n     }\n    }\n   }\n  },\n  \"ignored\": {\n   \"type\": \"array\",\n   \"items\": {\n    \"type\": \"object\",\n    \"required\": [\n     \"request_ref\",\n     \"raison\"\n    ],\n    \"properties\": {\n     \"request_ref\": {\n      \"type\": \"string\"\n     },\n     \"raison\": {\n      \"type\": \"string\"\n     }\n    }\n   }\n  }\n }\n}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {},
+        "includeOtherFields": true
+      },
+      "id": "b028bfad-3dd9-48b4-a98c-05573fcd75b0",
+      "name": "📝 Prompt · Trier et regrouper",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1760,
+        380
+      ],
+      "notes": "Consignes et format de réponse imposé",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('⚙️ Paramètres').first().json.claude_api }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "anthropicApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $('⚙️ Paramètres').first().json.modele, max_tokens: 4096, system: $json.systeme, messages: [{ role: 'user', content: $json.prompt }], tools: [{ name: $json.outil, description: 'Enregistre la réponse au format attendu.', input_schema: JSON.parse($json.format_de_reponse) }], tool_choice: { type: 'tool', name: $json.outil } }) }}",
+        "options": {
+          "timeout": 180000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1500
+            }
+          }
+        }
+      },
+      "id": "320e80ef-13fc-414c-ab5a-d877f009cf4c",
+      "name": "🧠 Claude · Trier et regrouper",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        380
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "zenpmClaude",
+          "name": "Claude · ZenPM"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "notes": "Bug ou idée, zone, doublons regroupés",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Contrôle la réponse de Claude AVANT d'écrire quoi que ce soit dans Notion.\nconst ZONES = [\"Gantt & planification\", \"Tâches & kanban\", \"Mobile & terrain\", \"Collaboration & notifications\", \"Temps & ressources\", \"Reporting & tableaux de bord\", \"Intégrations\", \"Administration & sécurité\", \"Imports & exports\"];\nconst reponse = $input.first().json.content?.find(c => c.type === 'tool_use')?.input;\nif (!reponse) throw new Error(\"Claude n'a pas renvoyé de tri au format attendu.\");\n\nconst params = $('⚙️ Paramètres').first().json;\nconst donnees = $('🧹 Préparer les données').first().json;\nconst refsNouvelles = donnees.nouvelles.map(r => r.ref);\nconst sujetsParRef = Object.fromEntries(donnees.sujets.map(s => [s.ref, s]));\n\nconst vues = [];\nfor (const g of reponse.groups) {\n  vues.push(...g.request_refs);\n  if (!ZONES.includes(g.zone)) throw new Error(`Tri refusé : zone inconnue « ${g.zone} ».`);\n  if (g.sujet_ref) {\n    const s = sujetsParRef[g.sujet_ref];\n    if (!s) throw new Error(`Tri refusé : Claude cite un sujet qui n'existe pas (${g.sujet_ref}).`);\n    if (s.type !== g.type) throw new Error(`Tri refusé : ${g.sujet_ref} n'est pas du type ${g.type}.`);\n  }\n}\nvues.push(...(reponse.ignored || []).map(i => i.request_ref));\nconst inconnues = vues.filter(r => !refsNouvelles.includes(r));\nconst oubliees = refsNouvelles.filter(r => !vues.includes(r));\nconst doublons = vues.filter((r, i) => vues.indexOf(r) !== i);\nif (inconnues.length || oubliees.length || doublons.length) {\n  throw new Error(`Tri refusé. Réfs inconnues : ${inconnues.join(', ') || 'aucune'}. Oubliées : ${oubliees.join(', ') || 'aucune'}. En double : ${doublons.join(', ') || 'aucune'}.`);\n}\n\n// Un item par sujet. Un bug va dans le kanban des bugs, une feature devient une idée de product discovery.\nconst texte = t => [{ text: { content: String(t).slice(0, 2000) } }];\nconst maintenant = new Date().toISOString();\nreturn reponse.groups.map(g => {\n  const existant = g.sujet_ref ? sujetsParRef[g.sujet_ref] : null;\n  const estBug = g.type === 'Bug';\n  const notion_body = existant\n    ? { properties: { 'Dernière analyse': { date: { start: maintenant } } } }\n    : { parent: { database_id: estBug ? params.db_bugs : params.db_idees },\n        properties: {\n          'Titre': { title: texte(g.titre) },\n          'Zone produit': { select: { name: g.zone } },\n          [estBug ? 'Description' : 'Besoin']: { rich_text: texte(g.besoin) },\n          'Statut': { status: { name: estBug ? 'À trier' : 'Nouvelle' } },\n          'Dernière analyse': { date: { start: maintenant } },\n        } };\n  return { json: { ...g, sujet_id_existant: existant ? existant.id : null, notion_body } };\n});"
+      },
+      "id": "cf8461aa-2fb5-41e0-921f-3cc327e5da84",
+      "name": "✅ Contrôler le tri",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        300
+      ],
+      "notes": "Refuse une réponse incomplète ou inventée",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "={{ $json.sujet_id_existant ? 'PATCH' : 'POST' }}",
+        "url": "={{ $('⚙️ Paramètres').first().json.notion_api }}/pages{{ $json.sujet_id_existant ? '/' + $json.sujet_id_existant : '' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "notionApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Notion-Version",
+              "value": "2022-06-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.notion_body) }}",
+        "options": {}
+      },
+      "id": "d12f4434-78e5-42f0-bddd-d3b9ad90c46f",
+      "name": "🗂 Notion · Créer ou compléter le sujet",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2420,
+        300
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "zenpmNotion",
+          "name": "Notion · ZenPM"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "notes": "Nouveau bug ou nouvelle idée, ou sujet existant",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Une ligne par requête : statut « Analysé », type, et lien vers son bug ou son idée.\nconst groupes = $('✅ Contrôler le tri').all().map(i => i.json);\nconst pages = $input.all().map(i => i.json);   // même ordre que les groupes\nconst idParRef = Object.fromEntries($('🧹 Préparer les données').first().json.requetes.map(r => [r.ref, r.id]));\nconst texte = t => [{ text: { content: String(t).slice(0, 2000) } }];\n\nconst lignes = [];\ngroupes.forEach((g, i) => {\n  const estBug = g.type === 'Bug';\n  for (const ref of g.request_refs) {\n    lignes.push({ json: { request_id: idParRef[ref], notion_body: { properties: {\n      'Statut': { status: { name: 'Analysé' } },\n      'Type': { select: { name: g.type } },\n      [estBug ? 'Bug' : 'Idée']: { relation: [{ id: pages[i].id }] },\n      'Note agent': { rich_text: texte(`${estBug ? 'Rattachée au bug' : \"Rattachée à l'idée\"} « ${g.titre} » : ${g.raison}`) },\n    } } } });\n  }\n});\nreturn lignes;"
+      },
+      "id": "72fb61d0-0418-4205-83b1-eb0561069c93",
+      "name": "🔗 Préparer la mise à jour des requêtes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $('⚙️ Paramètres').first().json.notion_api }}/pages/{{ $json.request_id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "notionApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Notion-Version",
+              "value": "2022-06-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.notion_body) }}",
+        "options": {}
+      },
+      "id": "c124609a-4a80-4f0a-a906-2c3f1cb8bab6",
+      "name": "📝 Notion · Rattacher les requêtes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2860,
+        300
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "zenpmNotion",
+          "name": "Notion · ZenPM"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "notes": "Statut Analysé + lien vers le bug ou l'idée",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Requêtes que Claude a jugées hors sujet (question, remerciement...) : statut « Traité » avec la raison.\nconst reponse = $input.first().json.content?.find(c => c.type === 'tool_use')?.input;\nconst idParRef = Object.fromEntries($('🧹 Préparer les données').first().json.requetes.map(r => [r.ref, r.id]));\nreturn (reponse?.ignored || []).filter(i => idParRef[i.request_ref]).map(i => ({ json: {\n  request_id: idParRef[i.request_ref],\n  notion_body: { properties: {\n    'Statut': { status: { name: 'Traité' } },\n    'Note agent': { rich_text: [{ text: { content: `Ignorée par l'agent : ${i.raison}`.slice(0, 2000) } }] },\n  } },\n} }));"
+      },
+      "id": "0c8d3333-4f8e-417c-82e3-db9d64f821ae",
+      "name": "🚫 Préparer les requêtes ignorées",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $('⚙️ Paramètres').first().json.notion_api }}/pages/{{ $json.request_id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "notionApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Notion-Version",
+              "value": "2022-06-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.notion_body) }}",
+        "options": {}
+      },
+      "id": "7dec36e5-7182-4a71-9d09-5823e1b7088e",
+      "name": "📝 Notion · Marquer les requêtes ignorées",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2420,
+        600
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "zenpmNotion",
+          "name": "Notion · ZenPM"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "const lireTexte = p => (p?.title || p?.rich_text || []).map(t => t.plain_text).join('');\nconst lireRef = p => p?.unique_id ? `${p.unique_id.prefix}-${p.unique_id.number}` : '';\nconst formatRequete = r => `- ${r.ref} | ${r.date} | ${r.demandeur} | ${r.origine} | ${r.canal}\\n  Titre : ${r.titre}\\n  Message : « ${r.message} »`;\n\n// Un item par bug ou idée à évaluer, avec toutes ses requêtes (anciennes et nouvelles).\n// Les sujets « Verrouillé PO » sont sautés : le PO a figé ses valeurs.\nconst donnees = $('🧹 Préparer les données').first().json;\nconst groupes = $('✅ Contrôler le tri').all().map(i => i.json);\nconst pages = $('🗂 Notion · Créer ou compléter le sujet').all().map(i => i.json);\n\nconst sortie = [];\nconst dejaVus = new Set();\npages.forEach((page, i) => {\n  if (dejaVus.has(page.id)) return;\n  dejaVus.add(page.id);\n  if (page.properties['Verrouillé PO']?.checkbox) return;\n  const g = groupes[i];\n  const estBug = g.type === 'Bug';\n  const nouvellesRefs = groupes.filter((x, j) => pages[j].id === page.id).flatMap(x => x.request_refs);\n  const liees = donnees.requetes.filter(r => r.sujets.includes(page.id) || nouvellesRefs.includes(r.ref));\n  const idsInitiative = (page.properties['Initiative']?.relation || []).map(r => r.id);\n  const actuelle = donnees.initiatives.find(x => idsInitiative.includes(x.id));\n  sortie.push({ json: {\n    sujet_id: page.id,\n    ref: lireRef(page.properties['Réf']),\n    type: g.type,\n    titre: lireTexte(page.properties['Titre']),\n    zone: page.properties['Zone produit']?.select?.name || g.zone,\n    besoin: lireTexte(page.properties[estBug ? 'Description' : 'Besoin']),\n    verbatims: liees.map(formatRequete).join('\\n'),\n    texte_okr: donnees.texte_okr,\n    texte_initiatives: donnees.texte_initiatives,\n    initiative_actuelle: idsInitiative.length ? (actuelle ? `${actuelle.ref} | ${actuelle.nom} (choisie par le PM)` : 'Déjà rattachée par le PM') : '',\n  } });\n});\nreturn sortie;"
+      },
+      "id": "61c5d291-8e00-46b7-87ef-a8e455644035",
+      "name": "📦 Préparer l'évaluation des sujets",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3080,
+        300
+      ],
+      "notes": "Saute les sujets verrouillés par le PO",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "5050ea4f-cc4e-4101-8cbf-843913e5b90f",
+              "leftValue": "={{ $json.type }}",
+              "rightValue": "Bug",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a76f8bd3-74f6-4602-aea9-8c0c73836d62",
+      "name": "🔀 Bug ou idée ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        3300,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4e26d38d-ebfc-4b42-a008-2664f94fcbdc",
+              "name": "systeme",
+              "value": "=Tu assistes le Product Owner d'une startup SaaS qui édite un outil de gestion de projet. Tu travailles en français. Tu proposes, le PO décide : tes sorties sont des propositions argumentées, jamais des décisions. Quand une information manque, tu le dis, tu baisses ton niveau de confiance et tu listes les questions à poser. Une estimation est une estimation : tu ne présentes jamais un chiffre inventé comme un fait.\n\nContexte produit :\n{{ $('⚙️ Paramètres').first().json.contexte_produit }}",
+              "type": "string"
+            },
+            {
+              "id": "12f6a9df-7a7a-4a5e-b291-cf2a485e8f3e",
+              "name": "prompt",
+              "value": "=Évalue ce bug pour aider le PO à le prioriser, puis rédige le ticket pour l'équipe de développement.\nTu fournis uniquement les éléments d'entrée : le score et la priorité sont calculés ensuite par des formules fixées par le PO.\n\nÉvaluation :\n- gravité : 1 cosmétique, 2 mineur (gêne), 3 majeur (fonction importante dégradée), 4 bloquant (impossible de travailler ou perte de données)\n- portée : 1 quelques utilisateurs, 2 une partie des clients, 3 tous les utilisateurs ou un gros compte entier\n- contournement : existe-t-il un moyen raisonnable de continuer à travailler ?\nPlusieurs requêtes sur le même bug augmentent la portée probable. Une perte de données ou une équipe entière à l'arrêt est bloquante.\n\nTicket : résumé, étapes de reproduction probables (à confirmer), attendu, observé, critères de validation du correctif au format Gherkin, estimation en points avec une justification courte, informations à demander au support ou au client.\n\n## Bug\n- {{ $json.ref }} | Bug | {{ $json.titre }} | zone : {{ $json.zone }} | besoin : {{ $json.besoin }}\n\n## Requêtes rattachées\n{{ $json.verbatims }}",
+              "type": "string"
+            },
+            {
+              "id": "41fc178a-600a-4451-a59c-97b9435b6851",
+              "name": "outil",
+              "value": "evaluation_bug",
+              "type": "string"
+            },
+            {
+              "id": "22bfb0fc-f754-417f-b994-1ae8d8cbdb31",
+              "name": "format_de_reponse",
+              "value": "{\n \"type\": \"object\",\n \"required\": [\n  \"gravite\",\n  \"portee\",\n  \"contournement\",\n  \"justification\",\n  \"confiance\",\n  \"questions_ouvertes\",\n  \"resume\",\n  \"etapes\",\n  \"attendu\",\n  \"observe\",\n  \"criteres\",\n  \"points\",\n  \"justification_estimation\",\n  \"infos_a_collecter\"\n ],\n \"properties\": {\n  \"gravite\": {\n   \"type\": \"integer\",\n   \"minimum\": 1,\n   \"maximum\": 4,\n   \"description\": \"1 cosmétique, 2 mineur, 3 majeur, 4 bloquant\"\n  },\n  \"portee\": {\n   \"type\": \"integer\",\n   \"minimum\": 1,\n   \"maximum\": 3,\n   \"description\": \"1 quelques utilisateurs, 2 une partie des clients, 3 tous ou un gros compte\"\n  },\n  \"contournement\": {\n   \"type\": \"boolean\",\n   \"description\": \"true s'il existe un moyen raisonnable de continuer à travailler\"\n  },\n  \"justification\": {\n   \"type\": \"string\",\n   \"description\": \"2 à 3 phrases qui citent les réfs des requêtes\"\n  },\n  \"confiance\": {\n   \"type\": \"string\",\n   \"enum\": [\n    \"Haute\",\n    \"Moyenne\",\n    \"Basse\"\n   ]\n  },\n  \"questions_ouvertes\": {\n   \"type\": \"array\",\n   \"items\": {\n    \"type\": \"string\"\n   }\n  },\n  \"resume\": {\n   \"type\": \"string\"\n  },\n  \"etapes\": {\n   \"type\": \"array\",\n   \"items\": {\n    \"type\": \"string\"\n   },\n   \"description\": \"Étapes de reproduction probables, à confirmer\"\n  },\n  \"attendu\": {\n   \"type\": \"string\"\n  },\n  \"observe\": {\n   \"type\": \"string\"\n  },\n  \"criteres\": {\n   \"type\": \"array\",\n   \"items\": {\n    \"type\": \"string\"\n   },\n   \"description\": \"Critères de validation du correctif, format Gherkin\"\n  },\n  \"points\": {\n   \"type\": \"integer\",\n   \"enum\": [\n    1,\n    2,\n    3,\n    5,\n    8,\n    13\n   ],\n   \"description\": \"Points de complexité (suite de Fibonacci)\"\n  },\n  \"justification_estimation\": {\n   \"type\": \"string\"\n  },\n  \"infos_a_collecter\": {\n   \"type\": \"array\",\n   \"items\": {\n    \"type\": \"string\"\n   }\n  }\n }\n}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {},
+        "includeOtherFields": true
+      },
+      "id": "444accd6-b54f-46cc-8791-0b7a6059c836",
+      "name": "📝 Prompt · Évaluer le bug",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3520,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('⚙️ Paramètres').first().json.claude_api }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "anthropicApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $('⚙️ Paramètres').first().json.modele, max_tokens: 4096, system: $json.systeme, messages: [{ role: 'user', content: $json.prompt }], tools: [{ name: $json.outil, description: 'Enregistre la réponse au format attendu.', input_schema: JSON.parse($json.format_de_reponse) }], tool_choice: { type: 'tool', name: $json.outil } }) }}",
+        "options": {
+          "timeout": 180000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1500
+            }
+          }
+        }
+      },
+      "id": "c125c19a-1fb9-4f72-bbec-08017d46735c",
+      "name": "🧠 Claude · Évaluer le bug et rédiger le ticket",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3740,
+        180
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "zenpmClaude",
+          "name": "Claude · ZenPM"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "notes": "Gravité, portée, contournement + ticket",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Contrôle la réponse de Claude et prépare les propriétés Notion du bug.\nconst texte = t => { const s = String(t ?? ''); const out = []; for (let i = 0; i < s.length; i += 2000) out.push({ text: { content: s.slice(i, i + 2000) } }); return out; };\nconst liste = l => (l || []).map(x => `• ${x}`).join('\\n');\nconst GRAVITE = { 1: '1 - Cosmétique', 2: '2 - Mineur', 3: '3 - Majeur', 4: '4 - Bloquant' };\nconst PORTEE = { 1: '1 - Quelques utilisateurs', 2: '2 - Une partie des clients', 3: '3 - Tous ou un gros compte' };\nconst contextes = $('📝 Prompt · Évaluer le bug').all().map(i => i.json);\n\nreturn $input.all().map((item, i) => {\n  const ctx = contextes[i];\n  const r = item.json.content?.find(c => c.type === 'tool_use')?.input;\n  if (!r) throw new Error(`Pas de réponse exploitable de Claude pour ${ctx.ref}.`);\n  if (!GRAVITE[r.gravite] || !PORTEE[r.portee]) throw new Error(`Gravité ou portée hors échelle pour ${ctx.ref}.`);\n  const ticket = `Étapes (à confirmer) :\\n${liste(r.etapes)}\\n\\nAttendu : ${r.attendu}\\nObservé : ${r.observe}\\n\\n`\n    + `Critères de validation :\\n${liste(r.criteres)}\\n\\nEstimation : ${r.points} points. ${r.justification_estimation}`;\n  return { json: { sujet_id: ctx.sujet_id, ref: ctx.ref, notion_body: { properties: {\n    'Gravité': { select: { name: GRAVITE[r.gravite] } },\n    'Portée': { select: { name: PORTEE[r.portee] } },\n    'Contournement': { checkbox: Boolean(r.contournement) },\n    'Justification': { rich_text: texte(r.justification) },\n    'Confiance agent': { select: { name: r.confiance } },\n    'Résumé': { rich_text: texte(r.resume) },\n    'Ticket (étapes, attendu, critères)': { rich_text: texte(ticket) },\n    'Questions ouvertes': { rich_text: texte(liste([...(r.questions_ouvertes || []), ...(r.infos_a_collecter || [])])) },\n    'Estimation (points)': { number: r.points },\n    'Dernière analyse': { date: { start: new Date().toISOString() } },\n  } } } };\n});"
+      },
+      "id": "0e8d9f7c-812d-49db-80a3-abdf0a48a4d8",
+      "name": "🧾 Préparer l'écriture (bug)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3960,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bbe1cb00-9291-4194-8624-c9d6f3d21aa8",
+              "name": "systeme",
+              "value": "=Tu assistes le Product Owner d'une startup SaaS qui édite un outil de gestion de projet. Tu travailles en français. Tu proposes, le PO décide : tes sorties sont des propositions argumentées, jamais des décisions. Quand une information manque, tu le dis, tu baisses ton niveau de confiance et tu listes les questions à poser. Une estimation est une estimation : tu ne présentes jamais un chiffre inventé comme un fait.\n\nContexte produit :\n{{ $('⚙️ Paramètres').first().json.contexte_produit }}",
+              "type": "string"
+            },
+            {
+              "id": "a70f900b-ff9f-48bc-ac17-d427083f49ae",
+              "name": "prompt",
+              "value": "=Évalue cette idée avec la méthode RICE pour aider le PO à la prioriser, rattache-la à une initiative ou un bet, puis rédige la user story.\nTu fournis uniquement les éléments d'entrée : le score et la priorité sont calculés ensuite par des formules fixées par le PO.\n\nÉvaluation RICE :\n- reach : utilisateurs touchés par trimestre, estimé à partir du contexte produit et du nombre de demandes\n- impact : 0.25 minime, 0.5 faible, 1 moyen, 2 fort, 3 massif\n- confidence : 0.5, 0.8 ou 1, selon la solidité des preuves (nombre de demandes, clients concernés, clarté du besoin)\n- effort : semaines-personne pour concevoir, développer et tester\n- OKR : rattache l'idée à un OKR actif seulement si elle contribue au key result. « Fort » = contribution directe et mesurable ; « Faible » = indirecte. Sois exigeant : un lien vague n'est pas « Fort ».\nCite les réfs des requêtes dans la justification.\n\nInitiative : choisis l'initiative ou le bet dont le périmètre couvre le mieux cette idée. Si aucun ne convient vraiment, réponds null : le PM décidera s'il faut en créer un. Le PM corrige ensuite par glisser-déposer ; si l'idée est déjà rattachée, c'est son choix : renvoie la même réf.\n\nUser story : « En tant que <persona précis>, je veux <action> afin de <bénéfice> », 3 à 6 critères d'acceptation Gherkin dont un cas d'erreur, estimation en points avec justification, contrôle INVEST honnête (si 8 points ou plus, propose un découpage).\n\n## Idée\n- {{ $json.ref }} | Idée | {{ $json.titre }} | zone : {{ $json.zone }} | besoin : {{ $json.besoin }}\n\n## Requêtes rattachées\n{{ $json.verbatims }}\n\n## OKR actifs\n{{ $json.texte_okr }}\n\n## Initiatives et bets\n{{ $json.texte_initiatives }}\n\n## Rattachement actuel\n{{ $json.initiative_actuelle || \"Aucun : propose l'initiative ou le bet le plus adapté.\" }}",
+              "type": "string"
+            },
+            {
+              "id": "cc6e9119-c666-427d-816e-232bbd39b43c",
+              "name": "outil",
+              "value": "evaluation_feature",
+              "type": "string"
+            },
+            {
+              "id": "35927717-c621-437d-a453-2d32e13a7088",
+              "name": "format_de_reponse",
+              "value": "{\n \"type\": \"object\",\n \"required\": [\n  \"reach\",\n  \"impact\",\n  \"confidence\",\n  \"effort\",\n  \"okr_ref\",\n  \"lien_okr\",\n  \"initiative_ref\",\n  \"raison_initiative\",\n  \"justification\",\n  \"confiance\",\n  \"questions_ouvertes\",\n  \"user_story\",\n  \"criteres\",\n  \"points\",\n  \"justification_estimation\",\n  \"invest\",\n  \"decoupage\"\n ],\n \"properties\": {\n  \"reach\": {\n   \"type\": \"integer\",\n   \"minimum\": 0,\n   \"description\": \"Utilisateurs touchés par trimestre\"\n  },\n  \"impact\": {\n   \"type\": \"number\",\n   \"enum\": [\n    0.25,\n    0.5,\n    1,\n    2,\n    3\n   ]\n  },\n  \"confidence\": {\n   \"type\": \"number\",\n   \"enum\": [\n    0.5,\n    0.8,\n    1\n   ]\n  },\n  \"effort\": {\n   \"type\": \"number\",\n   \"exclusiveMinimum\": 0,\n   \"description\": \"Semaines-personne (design + dev + test)\"\n  },\n  \"okr_ref\": {\n   \"type\": [\n    \"string\",\n    \"null\"\n   ],\n   \"description\": \"Réf de l'OKR actif (ex. 'OKR-PO-1') ou null\"\n  },\n  \"lien_okr\": {\n   \"type\": \"string\",\n   \"enum\": [\n    \"Fort\",\n    \"Faible\",\n    \"Aucun\"\n   ]\n  },\n  \"initiative_ref\": {\n   \"type\": [\n    \"string\",\n    \"null\"\n   ],\n   \"description\": \"Réf de l'initiative ou du bet qui couvre l'idée (ex. 'INIT-PO-2'), ou null si aucune ne convient\"\n  },\n  \"raison_initiative\": {\n   \"type\": \"string\",\n   \"description\": \"Pourquoi cette initiative, ou pourquoi aucune, en une phrase\"\n  },\n  \"justification\": {\n   \"type\": \"string\",\n   \"description\": \"3 à 4 phrases qui justifient reach, impact, effort et lien OKR, en citant les réfs\"\n  },\n  \"confiance\": {\n   \"type\": \"string\",\n   \"enum\": [\n    \"Haute\",\n    \"Moyenne\",\n    \"Basse\"\n   ]\n  },\n  \"questions_ouvertes\": {\n   \"type\": \"array\",\n   \"items\": {\n    \"type\": \"string\"\n   }\n  },\n  \"user_story\": {\n   \"type\": \"string\",\n   \"description\": \"En tant que <persona>, je veux <action> afin de <bénéfice>.\"\n  },\n  \"criteres\": {\n   \"type\": \"array\",\n   \"items\": {\n    \"type\": \"string\"\n   },\n   \"description\": \"3 à 6 critères Gherkin (Étant donné… Quand… Alors…), dont un cas d'erreur\"\n  },\n  \"points\": {\n   \"type\": \"integer\",\n   \"enum\": [\n    1,\n    2,\n    3,\n    5,\n    8,\n    13\n   ],\n   \"description\": \"Points de complexité (suite de Fibonacci)\"\n  },\n  \"justification_estimation\": {\n   \"type\": \"string\"\n  },\n  \"invest\": {\n   \"type\": \"object\",\n   \"required\": [\n    \"independante\",\n    \"negociable\",\n    \"valeur\",\n    \"estimable\",\n    \"petite\",\n    \"testable\",\n    \"remarques\"\n   ],\n   \"properties\": {\n    \"independante\": {\n     \"type\": \"boolean\"\n    },\n    \"negociable\": {\n     \"type\": \"boolean\"\n    },\n    \"valeur\": {\n     \"type\": \"boolean\"\n    },\n    \"estimable\": {\n     \"type\": \"boolean\"\n    },\n    \"petite\": {\n     \"type\": \"boolean\"\n    },\n    \"testable\": {\n     \"type\": \"boolean\"\n    },\n    \"remarques\": {\n     \"type\": \"string\"\n    }\n   }\n  },\n  \"decoupage\": {\n   \"type\": \"array\",\n   \"items\": {\n    \"type\": \"string\"\n   },\n   \"description\": \"Découpage proposé si 8 points ou plus, sinon liste vide\"\n  }\n }\n}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {},
+        "includeOtherFields": true
+      },
+      "id": "a96b8641-5a57-4baa-abe1-b8d18d399b52",
+      "name": "📝 Prompt · Évaluer la feature",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3520,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('⚙️ Paramètres').first().json.claude_api }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "anthropicApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $('⚙️ Paramètres').first().json.modele, max_tokens: 4096, system: $json.systeme, messages: [{ role: 'user', content: $json.prompt }], tools: [{ name: $json.outil, description: 'Enregistre la réponse au format attendu.', input_schema: JSON.parse($json.format_de_reponse) }], tool_choice: { type: 'tool', name: $json.outil } }) }}",
+        "options": {
+          "timeout": 180000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1500
+            }
+          }
+        }
+      },
+      "id": "f8f4eb6c-3d57-4214-bfb6-10b36bb91564",
+      "name": "🧠 Claude · Évaluer l'idée et rédiger la story",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3740,
+        440
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "zenpmClaude",
+          "name": "Claude · ZenPM"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "notes": "RICE + OKR + initiative + story + INVEST",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Contrôle la réponse de Claude et prépare les propriétés Notion de l'idée.\n// Le rattachement à une initiative n'est écrit que si l'idée n'en a pas : un choix du PM n'est jamais écrasé.\nconst texte = t => { const s = String(t ?? ''); const out = []; for (let i = 0; i < s.length; i += 2000) out.push({ text: { content: s.slice(i, i + 2000) } }); return out; };\nconst liste = l => (l || []).map(x => `• ${x}`).join('\\n');\nconst auPlusProche = (v, echelle) => echelle.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a);\nconst donnees = $('🧹 Préparer les données').first().json;\nconst okrParRef = Object.fromEntries(donnees.okrActifs.map(o => [o.ref, o.id]));\nconst initParRef = Object.fromEntries(donnees.initiatives.map(x => [x.ref, x]));\nconst contextes = $('📝 Prompt · Évaluer la feature').all().map(i => i.json);\n\nreturn $input.all().map((item, i) => {\n  const ctx = contextes[i];\n  const r = item.json.content?.find(c => c.type === 'tool_use')?.input;\n  if (!r) throw new Error(`Pas de réponse exploitable de Claude pour ${ctx.ref}.`);\n  if (!(r.effort > 0) || !(r.reach >= 0)) throw new Error(`Reach ou effort invalide pour ${ctx.ref}.`);\n  const okrId = r.okr_ref ? okrParRef[r.okr_ref] : null;\n  if (r.okr_ref && !okrId) throw new Error(`${ctx.ref} : ${r.okr_ref} n'est pas un OKR actif.`);\n  const lien = okrId ? r.lien_okr : 'Aucun';\n\n  let rattachement = {};\n  let noteInitiative;\n  if (ctx.initiative_actuelle) {\n    noteInitiative = 'Initiative : rattachement du PM conservé.';\n  } else if (r.initiative_ref) {\n    const ini = initParRef[r.initiative_ref];\n    if (!ini) throw new Error(`${ctx.ref} : ${r.initiative_ref} n'est pas une initiative ou un bet connu.`);\n    rattachement = { 'Initiative': { relation: [{ id: ini.id }] } };\n    noteInitiative = `Initiative proposée : ${ini.nom}. ${r.raison_initiative}`;\n  } else {\n    noteInitiative = `Aucune initiative ne convient : ${r.raison_initiative}`;\n  }\n\n  const inv = r.invest || {};\n  const critiques = ['independante', 'negociable', 'valeur', 'estimable', 'petite', 'testable'].filter(k => inv[k] === false);\n  const invest = (critiques.length ? `À revoir : ${critiques.join(', ')}. ` : 'Conforme INVEST. ')\n    + (inv.remarques || '') + `\\nEstimation : ${r.justification_estimation}`\n    + (r.decoupage?.length ? `\\nDécoupage proposé :\\n${liste(r.decoupage)}` : '');\n  return { json: { sujet_id: ctx.sujet_id, ref: ctx.ref, notion_body: { properties: {\n    'Reach': { number: r.reach },\n    'Impact': { number: auPlusProche(r.impact, [0.25, 0.5, 1, 2, 3]) },\n    'Confidence': { number: auPlusProche(r.confidence, [0.5, 0.8, 1]) },\n    'Effort': { number: r.effort },\n    'OKR': { relation: okrId ? [{ id: okrId }] : [] },\n    'Lien OKR': { select: { name: lien } },\n    ...rattachement,\n    'Justification': { rich_text: texte(`${r.justification}\\n${noteInitiative}`) },\n    'Confiance agent': { select: { name: r.confiance } },\n    'User story': { rich_text: texte(r.user_story) },\n    \"Critères d'acceptation\": { rich_text: texte(liste(r.criteres)) },\n    'Questions ouvertes': { rich_text: texte(liste(r.questions_ouvertes)) },\n    'Contrôle INVEST': { rich_text: texte(invest) },\n    'Estimation (points)': { number: r.points },\n    'Dernière analyse': { date: { start: new Date().toISOString() } },\n  } } } };\n});"
+      },
+      "id": "ef86e5a0-e545-4306-aaa0-14ce47efaf3c",
+      "name": "🧾 Préparer l'écriture (idée)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3960,
+        440
+      ],
+      "notes": "N'écrase jamais l'initiative choisie par le PM",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $('⚙️ Paramètres').first().json.notion_api }}/pages/{{ $json.sujet_id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "notionApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Notion-Version",
+              "value": "2022-06-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.notion_body) }}",
+        "options": {}
+      },
+      "id": "d2967db2-910d-43a8-818c-4bc03d63bb36",
+      "name": "📝 Notion · Écrire l'évaluation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4180,
+        300
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "zenpmNotion",
+          "name": "Notion · ZenPM"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "notes": "Notion calcule score et priorité",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('⚙️ Paramètres').first().json.notion_api }}/databases/{{ $('⚙️ Paramètres').first().json.db_bugs }}/query",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "notionApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Notion-Version",
+              "value": "2022-06-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"page_size\": 100}",
+        "options": {}
+      },
+      "id": "c397cdaa-6a3e-4e45-96a8-4cd6d20c7aa5",
+      "name": "🔄 Notion · Relire les bugs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4400,
+        300
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "zenpmNotion",
+          "name": "Notion · ZenPM"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "notes": "Avec les scores calculés",
+      "notesInFlow": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('⚙️ Paramètres').first().json.notion_api }}/databases/{{ $('⚙️ Paramètres').first().json.db_idees }}/query",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "notionApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Notion-Version",
+              "value": "2022-06-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"page_size\": 100}",
+        "options": {}
+      },
+      "id": "cf242df5-be5d-4182-8207-2116d9167454",
+      "name": "🔄 Notion · Relire les idées",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4620,
+        300
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "zenpmNotion",
+          "name": "Notion · ZenPM"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Deux classements séparés, avec les scores calculés par les formules Notion :\n// - les bugs par criticité (score gravité × portée, donc P0 en tête) ;\n// - les idées par score RICE (bonus OKR compris).\n// À score égal, le sujet le plus demandé passe devant. Les sujets « À évaluer » ferment la marche.\n// On compare ensuite au classement d'avant l'analyse pour afficher ce qui a bougé.\nconst avant = $('🧹 Préparer les données').first().json.classementAvant;\nconst lire = (pages, champScore, fermes) => pages\n  .filter(p => !fermes.includes(p.properties['Statut']?.status?.name))\n  .map(p => ({ id: p.id, score: p.properties[champScore]?.formula?.number ?? null,\n               demandes: p.properties['Nb requêtes']?.rollup?.number ?? 0 }));\nconst trier = liste => liste.sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || b.demandes - a.demandes);\n\nconst bugs = trier(lire($('🔄 Notion · Relire les bugs').first().json.results, 'Score', ['Terminé', 'Rejeté']));\nconst idees = trier(lire($('🔄 Notion · Relire les idées').first().json.results, 'Score RICE', ['Livrée', 'Écartée']));\n\nconst ecrire = (s, i) => {\n  const rang = i + 1;\n  const ancien = avant[s.id];\n  const evolution = ancien == null ? '🆕 nouveau' : rang < ancien ? `▲ ${ancien - rang}` : rang > ancien ? `▼ ${rang - ancien}` : '=';\n  return { json: { sujet_id: s.id, notion_body: { properties: {\n    'Rang': { number: rang },\n    'Évolution': { rich_text: [{ text: { content: evolution } }] },\n  } } } };\n};\nreturn [...bugs.map(ecrire), ...idees.map(ecrire)];"
+      },
+      "id": "c278cb00-0b53-4bc5-aa0a-7b814d6b5324",
+      "name": "📊 Calculer les deux classements",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4840,
+        300
+      ],
+      "notes": "Bugs par criticité, idées par RICE",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $('⚙️ Paramètres').first().json.notion_api }}/pages/{{ $json.sujet_id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "notionApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Notion-Version",
+              "value": "2022-06-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.notion_body) }}",
+        "options": {}
+      },
+      "id": "4939bf69-f45c-4504-9a68-3c96e88bffc1",
+      "name": "📝 Notion · Écrire le classement",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5060,
+        300
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "zenpmNotion",
+          "name": "Notion · ZenPM"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "content": "## ZenPM · analyse des requêtes\nLit les nouvelles requêtes dans Notion et les fait trier par Claude : les bugs vont dans le kanban des bugs, les features deviennent des idées de product discovery, rattachées à une initiative ou un bet. Chaque sujet est évalué, puis les deux classements sont recalculés.\n\n**Claude estime, Notion calcule, le PO décide** : scores, priorités et MoSCoW sont des formules Notion que le PO peut lire et modifier.",
+        "width": 700,
+        "height": 260
+      },
+      "id": "36a55268-9e43-4e6b-ac7d-1d257cc46245",
+      "name": "Note 2621b",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Comprendre\nLecture de Notion, tri bug / idée, zone produit, regroupement des doublons. Le nœud ✅ refuse toute réponse qui oublie une requête, invente un sujet ou une zone.",
+        "width": 680,
+        "height": 170,
+        "color": 5
+      },
+      "id": "a30e4add-d3d8-4598-b92b-293270e2c432",
+      "name": "Note 69b88",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1520,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. Arbitrer et formaliser\nUn bug et une idée ne s'évaluent pas pareil : gravité × portée d'un côté, RICE + OKR de l'autre. Claude rédige le ticket ou la user story, et propose l'initiative de l'idée. Un rattachement fait par le PM (glisser-déposer) n'est jamais écrasé.",
+        "width": 720,
+        "height": 190,
+        "color": 4
+      },
+      "id": "ea59ee61-4575-4f21-9057-b4503c65ed3c",
+      "name": "Note df112",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3280,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 3. Reprioriser\nNotion recalcule les scores ; n8n produit deux classements (bugs par criticité, idées par RICE) et note l'évolution (▲ ▼ 🆕) par rapport à avant l'analyse.",
+        "width": 700,
+        "height": 150,
+        "color": 6
+      },
+      "id": "6a91d9b5-6dfc-43c8-948a-a6ea5c98ab2a",
+      "name": "Note e9b6b",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4380,
+        60
+      ]
+    }
+  ],
+  "connections": {
+    "▶️ Lancer l'analyse": {
+      "main": [
+        [
+          {
+            "node": "⚙️ Paramètres",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "⏱ Toutes les 2 minutes": {
+      "main": [
+        [
+          {
+            "node": "⚙️ Paramètres",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "⚙️ Paramètres": {
+      "main": [
+        [
+          {
+            "node": "📥 Notion · Lire les requêtes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📥 Notion · Lire les requêtes": {
+      "main": [
+        [
+          {
+            "node": "🐞 Notion · Lire les bugs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🐞 Notion · Lire les bugs": {
+      "main": [
+        [
+          {
+            "node": "💡 Notion · Lire les idées",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "💡 Notion · Lire les idées": {
+      "main": [
+        [
+          {
+            "node": "🧭 Notion · Lire les initiatives",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🧭 Notion · Lire les initiatives": {
+      "main": [
+        [
+          {
+            "node": "🎯 Notion · Lire les OKR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🎯 Notion · Lire les OKR": {
+      "main": [
+        [
+          {
+            "node": "🧹 Préparer les données",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🧹 Préparer les données": {
+      "main": [
+        [
+          {
+            "node": "📝 Prompt · Trier et regrouper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📝 Prompt · Trier et regrouper": {
+      "main": [
+        [
+          {
+            "node": "🧠 Claude · Trier et regrouper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🧠 Claude · Trier et regrouper": {
+      "main": [
+        [
+          {
+            "node": "✅ Contrôler le tri",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "🚫 Préparer les requêtes ignorées",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "✅ Contrôler le tri": {
+      "main": [
+        [
+          {
+            "node": "🗂 Notion · Créer ou compléter le sujet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🗂 Notion · Créer ou compléter le sujet": {
+      "main": [
+        [
+          {
+            "node": "🔗 Préparer la mise à jour des requêtes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🔗 Préparer la mise à jour des requêtes": {
+      "main": [
+        [
+          {
+            "node": "📝 Notion · Rattacher les requêtes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📝 Notion · Rattacher les requêtes": {
+      "main": [
+        [
+          {
+            "node": "📦 Préparer l'évaluation des sujets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📦 Préparer l'évaluation des sujets": {
+      "main": [
+        [
+          {
+            "node": "🔀 Bug ou idée ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🚫 Préparer les requêtes ignorées": {
+      "main": [
+        [
+          {
+            "node": "📝 Notion · Marquer les requêtes ignorées",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🔀 Bug ou idée ?": {
+      "main": [
+        [
+          {
+            "node": "📝 Prompt · Évaluer le bug",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "📝 Prompt · Évaluer la feature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📝 Prompt · Évaluer le bug": {
+      "main": [
+        [
+          {
+            "node": "🧠 Claude · Évaluer le bug et rédiger le ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🧠 Claude · Évaluer le bug et rédiger le ticket": {
+      "main": [
+        [
+          {
+            "node": "🧾 Préparer l'écriture (bug)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🧾 Préparer l'écriture (bug)": {
+      "main": [
+        [
+          {
+            "node": "📝 Notion · Écrire l'évaluation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📝 Prompt · Évaluer la feature": {
+      "main": [
+        [
+          {
+            "node": "🧠 Claude · Évaluer l'idée et rédiger la story",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🧠 Claude · Évaluer l'idée et rédiger la story": {
+      "main": [
+        [
+          {
+            "node": "🧾 Préparer l'écriture (idée)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🧾 Préparer l'écriture (idée)": {
+      "main": [
+        [
+          {
+            "node": "📝 Notion · Écrire l'évaluation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📝 Notion · Écrire l'évaluation": {
+      "main": [
+        [
+          {
+            "node": "🔄 Notion · Relire les bugs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🔄 Notion · Relire les bugs": {
+      "main": [
+        [
+          {
+            "node": "🔄 Notion · Relire les idées",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🔄 Notion · Relire les idées": {
+      "main": [
+        [
+          {
+            "node": "📊 Calculer les deux classements",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📊 Calculer les deux classements": {
+      "main": [
+        [
+          {
+            "node": "📝 Notion · Écrire le classement",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false,
+  "tags": []
+}

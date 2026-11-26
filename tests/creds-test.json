@@ -1,0 +1,2 @@
+[{"id":"zenpmNotion","name":"Notion · ZenPM","type":"notionApi","data":{"apiKey":"secret_test"}},
+ {"id":"zenpmClaude","name":"Claude · ZenPM","type":"anthropicApi","data":{"apiKey":"sk-test","url":"http://localhost:8765/anthropic"}}]

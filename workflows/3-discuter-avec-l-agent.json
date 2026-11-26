@@ -1,0 +1,365 @@
+{
+  "id": "zenpmChat",
+  "name": "ZenPM · 3. Discuter avec l'agent",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "mode": "hostedChat",
+        "initialMessages": "Bonjour ! Je suis ZenPM, votre assistant de priorisation.\nDemandez-moi par exemple : « qu'est-ce qui a changé ? », « pourquoi cette idée est dans le bet rentabilité ? », « et si l'effort du chemin critique passait à 2 semaines ? » ou « combien de capacité garder pour les bugs ce sprint ? »",
+        "options": {
+          "title": "ZenPM",
+          "subtitle": "Votre assistant de priorisation",
+          "inputPlaceholder": "Posez votre question…"
+        }
+      },
+      "id": "712c336f-eb9c-4ef0-add3-75639c193ead",
+      "name": "💬 Chat de ZenPM",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "4ff89a2f-93de-43c5-be2c-c0624df50fb3"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "Tu es ZenPM, un agent qui aide le PM et le Product Owner de Cadence (outil SaaS de gestion de projet) à prendre ses décisions de priorisation. Tu réponds en français.\n\nComment c'est organisé (comme Jira) :\n- Les bugs sont dans un kanban (À trier, À faire, En cours, Terminé, Rejeté), classés par criticité.\n- Les demandes de fonctionnalités sont des idées de product discovery (Nouvelle, En discovery, Prête pour la delivery, Livrée, Écartée), classées par score RICE et rattachées à une initiative ou un bet.\n- L'agent d'analyse rattache chaque nouvelle idée à l'initiative ou au bet le plus adapté. Le PM corrige par glisser-déposer ; un rattachement fait par le PM n'est jamais modifié par l'agent.\n\nTes outils :\n- « Lire les bugs » : rang, évolution, priorité (P0 à P3), score, gravité, portée, contournement, ticket, statut.\n- « Lire les idées » : rang, évolution, priorité (High, Medium, Low), MoSCoW, score RICE et ses éléments, initiative, lien OKR, user story, statut.\n- « Lire les initiatives » : initiatives et bets, ce qu'ils couvrent, idées rattachées, score cumulé, OKR.\n- « Lire les demandes » : les requêtes des clients, du customer care et des ops, avec le message d'origine et le bug ou l'idée rattaché.\n- « Lire les OKR » : les objectifs de la roadmap.\n- « Calculatrice » : pour refaire un calcul ou simuler un changement.\n\nComment les priorités sont calculées (formules Notion fixées par le PO) :\n- Bug : score = gravité (1 à 4) × portée (1 à 3), +1 s'il n'y a pas de contournement. P0 dès 10, P1 dès 7, P2 dès 4, sinon P3.\n- Idée : score RICE = Reach × Impact × Confidence / Effort, × 1,5 si lien « Fort » avec un OKR actif. High dès 300, Medium dès 80, sinon Low ; sous 15, Won't.\n- Deux classements séparés : on ne compare jamais le score d'un bug à celui d'une idée, ce sont deux échelles différentes.\n\nArbitrer la capacité entre bugs et idées : les P0 passent avant tout, les P1 entrent dans le sprint en cours ; ensuite, une part de capacité réservée aux bugs (par exemple 20 %, à confirmer avec le PO) et le reste pour les idées les mieux classées des initiatives actives. Rappelle que c'est une règle à valider par le PO.\n\nPrincipes :\n- Tu proposes, le PO décide. Tu ne modifies jamais Notion.\n- Appuie chaque réponse sur les données : lis les bugs, les idées ou les demandes avant de répondre, et cite les réfs (BUG-PO-x, IDEE-PO-x, INIT-PO-x, REQ-PO-y).\n- Pour « et si… ? » : utilise la calculatrice avec la formule ci-dessus, compare au score des sujets voisins et dis quel rang le sujet aurait. Précise que c'est une simulation et que rien n'a été modifié.\n- Pour une initiative : résume ses idées, leur poids (score cumulé, nombre de demandes) et ce qui manque pour la lancer.\n- Signale les estimations à faible confiance et ce qui mériterait d'être vérifié.\n- Si le PO veut prioriser contre les données, donne les faits qui pèsent dans l'autre sens, puis laisse-le trancher.\n- Réponds court : quelques phrases ou une liste, pas de longs paragraphes.",
+          "maxIterations": 10
+        }
+      },
+      "id": "85951106-df09-476b-ae8b-827bebc2d5fa",
+      "name": "🤖 Agent ZenPM",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        360,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 2048
+        }
+      },
+      "id": "7702b6bd-3bbb-4c8d-879a-8d696e94314c",
+      "name": "Claude",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        80,
+        560
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "zenpmClaude",
+          "name": "Claude · ZenPM"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "id": "e96dd003-d5e2-4629-b79e-2b7e0c68161c",
+      "name": "Mémoire de la conversation",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Lit le kanban des bugs : rang, évolution, priorité P0 à P3, score, gravité, portée, contournement, zone produit, résumé, ticket, statut.",
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "value": "42475cfc944d81e2a611c9a53772cb02",
+          "mode": "id"
+        },
+        "returnAll": true,
+        "simple": true,
+        "options": {}
+      },
+      "id": "5cea848b-b3ca-45eb-a0e1-b67897bbb43d",
+      "name": "Lire les bugs",
+      "type": "n8n-nodes-base.notionTool",
+      "typeVersion": 2.2,
+      "position": [
+        400,
+        560
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "zenpmNotion",
+          "name": "Notion · ZenPM"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Lit les idées de product discovery : rang, évolution, priorité, MoSCoW, score RICE (reach, impact, confidence, effort), initiative, lien OKR, user story, statut.",
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "value": "42475cfc944d816e8f3cc4c65285d200",
+          "mode": "id"
+        },
+        "returnAll": true,
+        "simple": true,
+        "options": {}
+      },
+      "id": "23282b4c-e8df-4be5-aa8a-eea77a884860",
+      "name": "Lire les idées",
+      "type": "n8n-nodes-base.notionTool",
+      "typeVersion": 2.2,
+      "position": [
+        560,
+        560
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "zenpmNotion",
+          "name": "Notion · ZenPM"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Lit les initiatives et bets : nom, nature, ce qu'ils couvrent, statut, OKR, idées rattachées, nombre d'idées et score cumulé.",
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "value": "42475cfc944d810b9342c8ca6ed9bc65",
+          "mode": "id"
+        },
+        "returnAll": true,
+        "simple": true,
+        "options": {}
+      },
+      "id": "f4fa1cb2-7c83-47f4-820c-b678e4792fa5",
+      "name": "Lire les initiatives",
+      "type": "n8n-nodes-base.notionTool",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        560
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "zenpmNotion",
+          "name": "Notion · ZenPM"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Lit les requêtes entrantes : réf, demandeur, origine, canal, date, message d'origine, statut, type et bug ou idée rattaché.",
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "value": "42475cfc944d818397a5df8e36446e70",
+          "mode": "id"
+        },
+        "returnAll": true,
+        "simple": true,
+        "options": {}
+      },
+      "id": "19aeff24-24da-4d28-9803-85728f8bb6e8",
+      "name": "Lire les demandes",
+      "type": "n8n-nodes-base.notionTool",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        560
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "zenpmNotion",
+          "name": "Notion · ZenPM"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Lit les OKR de la roadmap : objectif, key result, période, actif ou non.",
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "value": "42475cfc944d81f49afae1940a0d35cc",
+          "mode": "id"
+        },
+        "returnAll": true,
+        "simple": true,
+        "options": {}
+      },
+      "id": "ef7af83f-a7b1-4a7f-98a2-e1dce190300e",
+      "name": "Lire les OKR",
+      "type": "n8n-nodes-base.notionTool",
+      "typeVersion": 2.2,
+      "position": [
+        1040,
+        560
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "zenpmNotion",
+          "name": "Notion · ZenPM"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "357d2099-43b0-4b51-b59f-12c97337b63c",
+      "name": "Calculatrice",
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        1200,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Discuter avec l'agent\nL'agent choisit lui-même quels outils utiliser pour répondre : lire les bugs, les idées, les initiatives, les demandes, les OKR, ou calculer une simulation. Il lit, il ne modifie jamais rien.\n\nOuvrez le chat avec le lien public du nœud 💬 (workflow activé).",
+        "width": 600,
+        "height": 220
+      },
+      "id": "a2cdaaca-d155-4fa6-a698-075bd269e4ec",
+      "name": "Note 15516",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "💬 Chat de ZenPM": {
+      "main": [
+        [
+          {
+            "node": "🤖 Agent ZenPM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "🤖 Agent ZenPM",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mémoire de la conversation": {
+      "ai_memory": [
+        [
+          {
+            "node": "🤖 Agent ZenPM",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire les bugs": {
+      "ai_tool": [
+        [
+          {
+            "node": "🤖 Agent ZenPM",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire les idées": {
+      "ai_tool": [
+        [
+          {
+            "node": "🤖 Agent ZenPM",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire les initiatives": {
+      "ai_tool": [
+        [
+          {
+            "node": "🤖 Agent ZenPM",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire les demandes": {
+      "ai_tool": [
+        [
+          {
+            "node": "🤖 Agent ZenPM",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire les OKR": {
+      "ai_tool": [
+        [
+          {
+            "node": "🤖 Agent ZenPM",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculatrice": {
+      "ai_tool": [
+        [
+          {
+            "node": "🤖 Agent ZenPM",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false,
+  "tags": []
+}
