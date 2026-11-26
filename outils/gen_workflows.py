@@ -8,6 +8,7 @@ import uuid
 from pathlib import Path
 
 OUT = Path(sys.argv[1])
+INTERFACE_HTML = (Path(__file__).parent.parent / "interface" / "zenpm.html").read_text(encoding="utf-8")
 TEST_BASE = sys.argv[sys.argv.index("--test") + 1] if "--test" in sys.argv else None
 
 DB_REQUETES = "42475cfc944d818397a5df8e36446e70"
@@ -671,9 +672,14 @@ a.dump("1-analyser-les-requetes.json", "zenpmAnalyse")
 # =============================================================================== 2. Formulaire
 
 JS_FORM = r"""
-// Transforme la réponse du formulaire en requête Notion au statut « Nouveau ».
+// Transforme une demande en requête Notion au statut « Nouveau ».
+// Deux portes d'entrée : le formulaire n8n, ou la messagerie d'équipe (interface/zenpm.html).
 const r = $input.first().json;
-const message = String(r['Votre message'] || '').trim();
+const b = r.body && typeof r.body === 'object' ? r.body : null;   // reçu par le webhook de la messagerie
+const message = String((b ? b.message : r['Votre message']) || '').trim();
+if (!message) throw new Error('Message vide : rien à enregistrer.');
+const origines = ['Client', 'Customer care', 'Ops'];
+const origine = String((b ? b.origine : r['Vous êtes']) || 'Client');
 const premierePhrase = message.split(/(?<=[.!?])\s/)[0];
 const titre = premierePhrase.length <= 60 ? premierePhrase : premierePhrase.slice(0, 59) + '…';
 const texte = t => [{ text: { content: String(t).slice(0, 2000) } }];
@@ -682,9 +688,9 @@ return [{ json: { notion_body: {
   properties: {
     'Titre': { title: texte(titre) },
     'Message': { rich_text: texte(message) },
-    'Demandeur': { rich_text: texte(r['Votre nom et votre entreprise'] || 'Anonyme') },
-    'Origine': { select: { name: r['Vous êtes'] || 'Client' } },
-    'Canal': { select: { name: 'Formulaire' } },
+    'Demandeur': { rich_text: texte((b ? b.demandeur : r['Votre nom et votre entreprise']) || 'Anonyme') },
+    'Origine': { select: { name: origines.includes(origine) ? origine : 'Client' } },
+    'Canal': { select: { name: b ? 'Messagerie' : 'Formulaire' } },
     'Date': { date: { start: new Date().toISOString().slice(0, 10) } },
     'Statut': { status: { name: 'Nouveau' } },
   },
@@ -705,6 +711,10 @@ f.add(
         "options": {"formSubmittedText": "Merci, votre demande a bien été transmise à l'équipe produit."}},
      "id": nid(), "name": "📝 Formulaire de demande", "type": "n8n-nodes-base.formTrigger", "typeVersion": 2.2,
      "position": [0, 300], "webhookId": nid()},
+    {"parameters": {"httpMethod": "POST", "path": "zenpm-requete", "responseMode": "lastNode", "options": {"allowedOrigins": "*"}},
+     "id": nid(), "name": "💬 Messagerie · nouvelle demande", "type": "n8n-nodes-base.webhook", "typeVersion": 2,
+     "position": [0, 480], "webhookId": "zenpm-requete",
+     "notes": "Reçoit les messages du canal # remontées-produit (interface/zenpm.html)", "notesInFlow": True},
     setnode(P, [220, 300], {"db_requetes": DB_REQUETES},
             notes="Identifiant de la base Requêtes entrantes"),
     code("🧹 Préparer la requête", [440, 300], JS_FORM),
@@ -712,10 +722,12 @@ f.add(
                 "={{ JSON.stringify($json.notion_body) }}", notes="Statut Nouveau"),
     note("## Formulaire de demande\nUne page publique où un client, le customer care ou les ops déposent une demande. "
          "Elle arrive dans « Requêtes entrantes » au statut Nouveau, prête pour l'analyse.\n\n"
+         "Deuxième porte d'entrée : le canal # remontées-produit de la messagerie d'équipe (interface/zenpm.html).\n\n"
          "Chez Believe, c'est l'équivalent du formulaire Slack des ops et du board du customer care. "
          "D'autres canaux (Gmail, Zendesk, Slack) se brancheraient de la même façon.", [-40, 0], 560, 220),
 )
 f.chain("📝 Formulaire de demande", P, "🧹 Préparer la requête", "📥 Notion · Créer la requête")
+f.link("💬 Messagerie · nouvelle demande", P)
 f.dump("2-formulaire-de-demande.json", "zenpmFormulaire")
 
 # =============================================================================== 3. Chat
@@ -775,12 +787,13 @@ OUTILS = [
 c.add(
     {"parameters": {"public": True, "mode": "hostedChat",
                     "initialMessages": "Bonjour ! Je suis ZenPM, votre assistant de priorisation.\nDemandez-moi par exemple : « qu'est-ce qui a changé ? », « pourquoi cette idée est dans le bet rentabilité ? », « et si l'effort du chemin critique passait à 2 semaines ? » ou « combien de capacité garder pour les bugs ce sprint ? »",
-                    "options": {"title": "ZenPM", "subtitle": "Votre assistant de priorisation", "inputPlaceholder": "Posez votre question…"}},
+                    "options": {"title": "ZenPM", "subtitle": "Votre assistant de priorisation", "inputPlaceholder": "Posez votre question…",
+                                "allowedOrigins": "*"}},
      "id": nid(), "name": "💬 Chat de ZenPM", "type": "@n8n/n8n-nodes-langchain.chatTrigger", "typeVersion": 1.1,
-     "position": [0, 300], "webhookId": nid()},
+     "position": [0, 300], "webhookId": "zenpm-chat"},
     {"parameters": {"options": {"systemMessage": AGENT_SYSTEM, "maxIterations": 10}},
      "id": nid(), "name": "🤖 Agent ZenPM", "type": "@n8n/n8n-nodes-langchain.agent", "typeVersion": 2.2, "position": [360, 300]},
-    {"parameters": {"model": {"__rl": True, "mode": "id", "value": MODELE}, "options": {"maxTokensToSample": 2048}},
+    {"parameters": {"model": {"__rl": True, "mode": "id", "value": MODELE}, "options": {"maxTokensToSample": 8000}},
      "id": nid(), "name": "Claude", "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic", "typeVersion": 1.3,
      "position": [80, 560], "credentials": CRED_CLAUDE},
     {"parameters": {"contextWindowLength": 10}, "id": nid(), "name": "Mémoire de la conversation",
@@ -790,8 +803,21 @@ c.add(
      "typeVersion": 1, "position": [400 + 160 * len(OUTILS), 560]},
     note("## Discuter avec l'agent\nL'agent choisit lui-même quels outils utiliser pour répondre : lire les bugs, les idées, les initiatives, "
          "les demandes, les OKR, ou calculer une simulation. Il lit, il ne modifie jamais rien.\n\n"
-         "Ouvrez le chat avec le lien public du nœud 💬 (workflow activé).", [-40, 0], 600, 220),
+         "Ouvrez le chat avec le lien public du nœud 💬 (workflow publié).", [-40, 0], 600, 220),
+    {"parameters": {"path": "zenpm", "responseMode": "responseNode", "options": {}},
+     "id": nid(), "name": "🖥 Messagerie · ouvrir la page", "type": "n8n-nodes-base.webhook", "typeVersion": 2,
+     "position": [0, 860], "webhookId": "zenpm-page",
+     "notes": "http://localhost:5678/webhook/zenpm", "notesInFlow": True},
+    {"parameters": {"respondWith": "text", "responseBody": INTERFACE_HTML,
+                    "options": {"responseHeaders": {"entries": [{"name": "Content-Type", "value": "text/html; charset=utf-8"}]}}},
+     "id": nid(), "name": "🖥 Envoyer la messagerie", "type": "n8n-nodes-base.respondToWebhook", "typeVersion": 1.1,
+     "position": [260, 860]},
+    note("## Messagerie d'équipe\nUne page façon messagerie interne, servie par n8n : http://localhost:5678/webhook/zenpm\n\n"
+         "• Canal # remontées-produit : on poste un retour, il arrive dans Requêtes (workflow 2).\n"
+         "• Message privé ZenPM : on discute avec l'agent ci-dessus.\n\n"
+         "Le code de la page est dans interface/zenpm.html.", [-40, 700], 600, 140),
 )
+c.link("🖥 Messagerie · ouvrir la page", "🖥 Envoyer la messagerie")
 c.link("💬 Chat de ZenPM", "🤖 Agent ZenPM")
 c.link("Claude", "🤖 Agent ZenPM", kind="ai_languageModel")
 c.link("Mémoire de la conversation", "🤖 Agent ZenPM", kind="ai_memory")

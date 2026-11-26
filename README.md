@@ -14,6 +14,8 @@ Les demandes arrivent de partout (emails, tickets, commentaires, formulaire). Ze
 
 Le PM l'interroge ensuite dans un chat : « pourquoi cette idée passe devant ? », « et si l'effort passait à 2 semaines ? ».
 
+Le tout se pilote depuis une **messagerie d'équipe** (une page servie par n8n) : le customer care ou les ops postent un retour dans le canal # remontées-produit, et le PM discute avec ZenPM en message privé.
+
 > **Claude estime, Notion calcule, le PM décide.** Claude fournit des éléments d'entrée justifiés ; des formules Notion visibles et modifiables en tirent le score et la priorité. Le PM valide tout.
 
 ## Comment c'est construit
@@ -21,7 +23,7 @@ Le PM l'interroge ensuite dans un chat : « pourquoi cette idée passe devant ? 
 | Brique | Rôle |
 |---|---|
 | **Notion** | Les données et les règles : requêtes, kanban des bugs, idées (façon Jira Product Discovery), initiatives et bets, OKR, formules de score |
-| **n8n** | L'orchestration, en 3 workflows visuels : analyser les requêtes, recevoir une demande par formulaire, discuter avec l'agent |
+| **n8n** | L'orchestration, en 3 workflows visuels : analyser les requêtes, recevoir une demande (formulaire ou messagerie), discuter avec l'agent ; n8n sert aussi la page de la messagerie |
 | **Claude** (API Anthropic) | La compréhension et la rédaction : tri, estimations justifiées, tickets, stories, réponses du chat |
 
 Choix assumé : des outils qu'un PM non développeur peut expliquer, modifier et faire vivre seul.
@@ -31,8 +33,9 @@ Choix assumé : des outils qu'un PM non développeur peut expliquer, modifier et
 ```
 workflows/                      Les 3 workflows à importer dans n8n
   1-analyser-les-requetes.json  Tri, regroupement, évaluation, rattachement, classements
-  2-formulaire-de-demande.json  Formulaire public de dépôt d'une demande
-  3-discuter-avec-l-agent.json  Chat avec l'agent (lecture seule)
+  2-formulaire-de-demande.json  Dépôt d'une demande : formulaire public ou messagerie
+  3-discuter-avec-l-agent.json  Chat avec l'agent (lecture seule) et page de la messagerie
+interface/zenpm.html            La messagerie d'équipe (canal # remontées-produit + message privé ZenPM)
 contexte_produit.md             Le contexte envoyé à Claude (produit fictif « Cadence »)
 donnees/requetes_demo.csv       Les 27 requêtes de démo
 docs/PRD.md                     Le PRD du projet
@@ -79,7 +82,9 @@ Si le modèle Claude indiqué dans ⚙️ Paramètres (workflow 1) et dans le n�
 
 ### 6. Lancer
 - **Analyse** : dans le workflow 1, cliquez **Execute workflow**. En quelques minutes, le kanban des bugs et les idées se remplissent, et la vue « Par initiative » range les idées par pari.
-- **Formulaire et chat** : activez (Publish) les workflows 2 et 3, puis ouvrez l'URL du nœud 📝 Formulaire et celle du nœud 💬 Chat.
+- **Messagerie d'équipe** : publiez (bouton **Publish**) les workflows 2 et 3, puis ouvrez **http://localhost:5678/webhook/zenpm**. Dans le canal # remontées-produit, choisissez au nom de qui vous publiez (customer care, ops ou un client en canal partagé) et postez un retour : il arrive dans Requêtes au statut « Nouveau ». En message privé, posez vos questions à ZenPM. La page fonctionne aussi en ouvrant directement `interface/zenpm.html` dans le navigateur.
+- **Analyse automatique** (facultatif) : dans le workflow 1, réactivez le nœud ⏱ Toutes les 2 minutes et publiez le workflow ; chaque demande postée est alors triée et classée sans clic.
+- **Formulaire et chat seuls** : l'URL du nœud 📝 Formulaire (workflow 2) et celle du nœud 💬 Chat (workflow 3) restent disponibles.
 
 Pour rejouer la démo à zéro : supprimez les pages des bases Bugs et Idées, puis repassez les requêtes au statut « Nouveau ».
 

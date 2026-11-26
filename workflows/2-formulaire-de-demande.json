@@ -43,7 +43,7 @@
           "formSubmittedText": "Merci, votre demande a bien été transmise à l'équipe produit."
         }
       },
-      "id": "cb36aca3-f780-44c4-aa7f-e9eddf57c8ab",
+      "id": "bd2c56ea-10c9-466d-b434-4d7cb659011e",
       "name": "📝 Formulaire de demande",
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
@@ -51,14 +51,35 @@
         0,
         300
       ],
-      "webhookId": "31ddb9bf-7958-4844-8675-5d322b847fbb"
+      "webhookId": "964c5815-fef1-46ec-b44e-022896dc2b84"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "zenpm-requete",
+        "responseMode": "lastNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "3d8f2e25-c04d-47ab-a6fb-af94eb49cabc",
+      "name": "💬 Messagerie · nouvelle demande",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        480
+      ],
+      "webhookId": "zenpm-requete",
+      "notes": "Reçoit les messages du canal # remontées-produit (interface/zenpm.html)",
+      "notesInFlow": true
     },
     {
       "parameters": {
         "assignments": {
           "assignments": [
             {
-              "id": "9daade76-aa47-4ee6-8e63-d4033aa11bfb",
+              "id": "3cb16c9d-5e01-4025-8cd9-07e94a508ea6",
               "name": "db_requetes",
               "value": "42475cfc944d818397a5df8e36446e70",
               "type": "string"
@@ -68,7 +89,7 @@
         "options": {},
         "includeOtherFields": true
       },
-      "id": "d062a333-017c-4fc3-8e89-eeb487fc36fb",
+      "id": "82459796-a441-4bc4-836b-8e14ccf27830",
       "name": "⚙️ Paramètres",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -81,9 +102,9 @@
     },
     {
       "parameters": {
-        "jsCode": "// Transforme la réponse du formulaire en requête Notion au statut « Nouveau ».\nconst r = $input.first().json;\nconst message = String(r['Votre message'] || '').trim();\nconst premierePhrase = message.split(/(?<=[.!?])\\s/)[0];\nconst titre = premierePhrase.length <= 60 ? premierePhrase : premierePhrase.slice(0, 59) + '…';\nconst texte = t => [{ text: { content: String(t).slice(0, 2000) } }];\nreturn [{ json: { notion_body: {\n  parent: { database_id: $('⚙️ Paramètres').first().json.db_requetes },\n  properties: {\n    'Titre': { title: texte(titre) },\n    'Message': { rich_text: texte(message) },\n    'Demandeur': { rich_text: texte(r['Votre nom et votre entreprise'] || 'Anonyme') },\n    'Origine': { select: { name: r['Vous êtes'] || 'Client' } },\n    'Canal': { select: { name: 'Formulaire' } },\n    'Date': { date: { start: new Date().toISOString().slice(0, 10) } },\n    'Statut': { status: { name: 'Nouveau' } },\n  },\n} } }];"
+        "jsCode": "// Transforme une demande en requête Notion au statut « Nouveau ».\n// Deux portes d'entrée : le formulaire n8n, ou la messagerie d'équipe (interface/zenpm.html).\nconst r = $input.first().json;\nconst b = r.body && typeof r.body === 'object' ? r.body : null;   // reçu par le webhook de la messagerie\nconst message = String((b ? b.message : r['Votre message']) || '').trim();\nif (!message) throw new Error('Message vide : rien à enregistrer.');\nconst origines = ['Client', 'Customer care', 'Ops'];\nconst origine = String((b ? b.origine : r['Vous êtes']) || 'Client');\nconst premierePhrase = message.split(/(?<=[.!?])\\s/)[0];\nconst titre = premierePhrase.length <= 60 ? premierePhrase : premierePhrase.slice(0, 59) + '…';\nconst texte = t => [{ text: { content: String(t).slice(0, 2000) } }];\nreturn [{ json: { notion_body: {\n  parent: { database_id: $('⚙️ Paramètres').first().json.db_requetes },\n  properties: {\n    'Titre': { title: texte(titre) },\n    'Message': { rich_text: texte(message) },\n    'Demandeur': { rich_text: texte((b ? b.demandeur : r['Votre nom et votre entreprise']) || 'Anonyme') },\n    'Origine': { select: { name: origines.includes(origine) ? origine : 'Client' } },\n    'Canal': { select: { name: b ? 'Messagerie' : 'Formulaire' } },\n    'Date': { date: { start: new Date().toISOString().slice(0, 10) } },\n    'Statut': { status: { name: 'Nouveau' } },\n  },\n} } }];"
       },
-      "id": "16103d42-670e-4552-89d3-f8a9537e5314",
+      "id": "2dee51d2-e9d4-40d6-bac8-3d13149d1b9a",
       "name": "🧹 Préparer la requête",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -112,7 +133,7 @@
         "jsonBody": "={{ JSON.stringify($json.notion_body) }}",
         "options": {}
       },
-      "id": "bde4703a-1653-48af-b071-c56bc6783f5c",
+      "id": "03a15241-3f58-4381-b104-54585043cc46",
       "name": "📥 Notion · Créer la requête",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -134,12 +155,12 @@
     },
     {
       "parameters": {
-        "content": "## Formulaire de demande\nUne page publique où un client, le customer care ou les ops déposent une demande. Elle arrive dans « Requêtes entrantes » au statut Nouveau, prête pour l'analyse.\n\nChez Believe, c'est l'équivalent du formulaire Slack des ops et du board du customer care. D'autres canaux (Gmail, Zendesk, Slack) se brancheraient de la même façon.",
+        "content": "## Formulaire de demande\nUne page publique où un client, le customer care ou les ops déposent une demande. Elle arrive dans « Requêtes entrantes » au statut Nouveau, prête pour l'analyse.\n\nDeuxième porte d'entrée : le canal # remontées-produit de la messagerie d'équipe (interface/zenpm.html).\n\nChez Believe, c'est l'équivalent du formulaire Slack des ops et du board du customer care. D'autres canaux (Gmail, Zendesk, Slack) se brancheraient de la même façon.",
         "width": 560,
         "height": 220
       },
-      "id": "29827faf-df5a-4fad-9874-bdf13e814104",
-      "name": "Note a1a42",
+      "id": "e085b337-4fa7-440d-8978-f5d63448791c",
+      "name": "Note 6de0d",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -176,6 +197,17 @@
         [
           {
             "node": "📥 Notion · Créer la requête",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "💬 Messagerie · nouvelle demande": {
+      "main": [
+        [
+          {
+            "node": "⚙️ Paramètres",
             "type": "main",
             "index": 0
           }

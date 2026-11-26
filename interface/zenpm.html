@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cadence · messagerie d'équipe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --pin: #183B34;          /* barre latérale */
+    --pin-hover: #22493F;
+    --pin-active: #2E6B5C;
+    --pin-text: #C3D4CD;
+    --ink: #1B2420;
+    --muted: #66746F;
+    --line: #E3E8E6;
+    --paper: #FFFFFF;
+    --wash: #F5F8F7;
+    --jade: #2F7D64;         /* ZenPM */
+    --jade-soft: #E6F1EC;
+    --alert: #B8412C;
+    --font: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; }
+  body { font-family: var(--font); color: var(--ink); background: var(--paper); font-size: 15px; line-height: 1.45; }
+  button, select, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--jade); outline-offset: 2px; }
+
+  .app { display: grid; grid-template-columns: 252px 1fr; height: 100vh; }
+
+  /* ---------- barre latérale ---------- */
+  .side { background: var(--pin); color: var(--pin-text); display: flex; flex-direction: column; min-height: 0; }
+  .workspace { padding: 16px 18px 14px; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .workspace strong { display: block; color: #fff; font-size: 17px; font-weight: 700; }
+  .workspace span { font-size: 13px; }
+  .side h2 { font-size: 13px; font-weight: 600; margin: 18px 18px 6px; color: #9DB5AC; }
+  .nav { list-style: none; margin: 0; padding: 0 8px; }
+  .nav button { width: 100%; display: flex; align-items: center; gap: 8px; padding: 5px 10px; border: 0; border-radius: 6px;
+                background: none; cursor: pointer; text-align: left; color: var(--pin-text); font-size: 15px; }
+  .nav button:hover { background: var(--pin-hover); }
+  .nav button[aria-current="true"] { background: var(--pin-active); color: #fff; font-weight: 600; }
+  .nav .hash { width: 18px; text-align: center; opacity: .75; }
+  .bot-dot { width: 18px; height: 18px; border-radius: 5px; background: var(--jade); color: #fff; font-size: 11px; font-weight: 700;
+             display: grid; place-items: center; }
+  .side-foot { margin-top: auto; padding: 14px 18px; font-size: 12.5px; color: #8FA79E; border-top: 1px solid rgba(255,255,255,.08); }
+  .side-foot b { color: var(--pin-text); font-weight: 600; }
+  .status { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #8FA79E; margin-right: 6px; vertical-align: 1px; }
+  .status.ok { background: #5FD39A; }
+  .status.ko { background: #E7816D; }
+
+  /* ---------- zone principale ---------- */
+  .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .head { padding: 12px 22px; border-bottom: 1px solid var(--line); display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .head h1 { font-size: 18px; margin: 0; font-weight: 700; }
+  .head p { margin: 0; color: var(--muted); font-size: 13.5px; }
+  .mobile-nav { display: none; }
+
+  .feed { flex: 1; overflow-y: auto; padding: 18px 22px 8px; }
+  .msg { display: grid; grid-template-columns: 38px 1fr; gap: 10px; padding: 6px 8px; margin: 0 -8px; border-radius: 8px; }
+  .msg:hover { background: var(--wash); }
+  .avatar { width: 38px; height: 38px; border-radius: 8px; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 14px; }
+  .who { font-weight: 700; margin-right: 8px; }
+  .tag { font-size: 11px; font-weight: 600; color: var(--jade); background: var(--jade-soft); padding: 1px 6px; border-radius: 4px; margin-right: 8px; }
+  .time { color: var(--muted); font-size: 12px; }
+  .body { margin-top: 2px; overflow-wrap: anywhere; }
+  .body p { margin: 0 0 6px; }
+  .body p:last-child { margin-bottom: 0; }
+  .body ul, .body ol { margin: 4px 0 6px; padding-left: 22px; }
+  .body li { margin: 2px 0; }
+  .body code { font-size: 13px; background: var(--wash); border: 1px solid var(--line); padding: 0 4px; border-radius: 4px; }
+  .ref { font-weight: 600; color: var(--jade); background: var(--jade-soft); padding: 0 5px; border-radius: 4px; white-space: nowrap; }
+  .meta-line { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .error { color: var(--alert); }
+  .actions { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 5px 12px; font-size: 13.5px; cursor: pointer; }
+  .chip:hover { border-color: var(--jade); color: var(--jade); }
+  .day { text-align: center; color: var(--muted); font-size: 12.5px; font-weight: 600; margin: 8px 0 10px; }
+
+  /* ZenPM réfléchit : une respiration lente plutôt que trois points */
+  .breath { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; }
+  .breath i { width: 14px; height: 14px; border-radius: 50%; background: var(--jade); animation: breathe 3.2s ease-in-out infinite; }
+  @keyframes breathe { 0%, 100% { transform: scale(.55); opacity: .45; } 50% { transform: scale(1); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .breath i { animation: none; opacity: .8; } }
+
+  /* ---------- zone de saisie ---------- */
+  .composer { margin: 8px 22px 18px; border: 1px solid #C9D2CE; border-radius: 10px; background: var(--paper); }
+  .composer:focus-within { border-color: var(--jade); box-shadow: 0 0 0 1px var(--jade); }
+  .composer textarea { width: 100%; border: 0; resize: none; padding: 12px 14px 4px; min-height: 48px; max-height: 180px; background: none; }
+  .composer textarea:focus { outline: none; }
+  .bar { display: flex; align-items: center; gap: 10px; padding: 6px 8px 8px 14px; flex-wrap: wrap; }
+  .bar label { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; white-space: nowrap; min-width: 0; }
+  .bar label select { min-width: 0; max-width: 100%; }
+  .bar select { border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; background: var(--paper); font-size: 13px; }
+  .hint { font-size: 12px; color: var(--muted); margin-left: auto; }
+  .send { border: 0; background: var(--jade); color: #fff; font-weight: 600; border-radius: 7px; padding: 6px 14px; cursor: pointer; }
+  .send:disabled { background: #A9C4BA; cursor: default; }
+
+  @media (max-width: 760px) {
+    .app { grid-template-columns: 1fr; }
+    .side { display: none; }
+    .mobile-nav { display: block; width: 100%; }
+    .mobile-nav select { width: 100%; padding: 6px; border-radius: 6px; border: 1px solid var(--line); }
+    .hint { display: none; }
+    .head h1 { display: none; }
+    .bar label { flex: 1; }
+    .feed { padding: 14px 14px 6px; }
+    .composer { margin: 6px 12px 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="side" aria-label="Canaux">
+    <div class="workspace"><strong>Cadence</strong><span>Équipe produit</span></div>
+    <h2>Canaux</h2>
+    <ul class="nav">
+      <li><button data-view="remontees" aria-current="true"><span class="hash">#</span>remontées-produit</button></li>
+    </ul>
+    <h2>Messages privés</h2>
+    <ul class="nav">
+      <li><button data-view="zenpm" aria-current="false"><span class="bot-dot">Z</span>ZenPM</button></li>
+    </ul>
+    <div class="side-foot"><span class="status" id="status"></span><span id="status-text">n8n local</span></div>
+  </nav>
+
+  <main class="main">
+    <header class="head">
+      <div class="mobile-nav">
+        <select id="mobile-nav" aria-label="Changer de conversation">
+          <option value="remontees"># remontées-produit</option>
+          <option value="zenpm">ZenPM (message privé)</option>
+        </select>
+      </div>
+      <h1 id="title"># remontées-produit</h1>
+      <p id="topic">Partagez les retours des clients, du customer care et des ops. ZenPM les enregistre et les trie.</p>
+    </header>
+
+    <section class="feed" id="feed-remontees" aria-live="polite"></section>
+    <section class="feed" id="feed-zenpm" aria-live="polite" hidden></section>
+
+    <form class="composer" id="composer">
+      <textarea id="input" rows="2" placeholder="Partager un retour client, un bug, une idée…" aria-label="Votre message"></textarea>
+      <div class="bar">
+        <label id="persona-wrap">Publié par
+          <select id="persona">
+            <option value="0">Julie · Customer care</option>
+            <option value="1">Marc · Ops</option>
+            <option value="2">Karim Benali · BTP Horizon (canal partagé)</option>
+          </select>
+        </label>
+        <span class="hint">Entrée pour envoyer · Maj+Entrée pour un saut de ligne</span>
+        <button class="send" id="send" type="submit" disabled>Envoyer</button>
+      </div>
+    </form>
+  </main>
+</div>
+
+<script>
+(function () {
+  // ---------- où joindre n8n ----------
+  // Servie par n8n (http://localhost:5678/webhook/zenpm) : même adresse.
+  // Ouverte comme fichier : on vise le n8n local par défaut.
+  var BASE = location.protocol.indexOf('http') === 0 ? location.protocol + '//' + location.host : 'http://localhost:5678';
+  var URL_REQUETE = BASE + '/webhook/zenpm-requete';
+  var URL_CHAT = BASE + '/webhook/zenpm-chat/chat';
+
+  var PERSONAS = [
+    { nom: 'Julie', demandeur: 'Julie (Customer care)', origine: 'Customer care', couleur: '#7A5C9E', initiales: 'J' },
+    { nom: 'Marc', demandeur: 'Marc (Ops)', origine: 'Ops', couleur: '#3E6FA8', initiales: 'M' },
+    { nom: 'Karim Benali', demandeur: 'Karim Benali (BTP Horizon)', origine: 'Client', couleur: '#B5652E', initiales: 'KB' }
+  ];
+  var MOI = { nom: 'Vous', couleur: '#55605C', initiales: 'PM' };
+  var ZEN = { nom: 'ZenPM', couleur: '#2F7D64', initiales: 'Z', bot: true };
+
+  var VUES = {
+    remontees: { titre: '# remontées-produit', sujet: "Partagez les retours des clients, du customer care et des ops. ZenPM les enregistre et les trie.",
+                 placeholder: 'Partager un retour client, un bug, une idée…' },
+    zenpm: { titre: 'ZenPM', sujet: "Votre assistant de priorisation. Il lit les bugs, les idées et les demandes dans Notion, sans rien modifier.",
+             placeholder: 'Demander quelque chose à ZenPM…' }
+  };
+
+  var vue = 'remontees';
+  var occupe = { remontees: false, zenpm: false };
+  var sessionId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'zen-' + Date.now() + '-' + Math.random().toString(16).slice(2);
+
+  var $ = function (id) { return document.getElementById(id); };
+  var input = $('input'), send = $('send'), persona = $('persona');
+
+  // ---------- rendu ----------
+  function heure() { return new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); }
+  function echap(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  // Petit sous-ensemble de markdown : gras, code, listes, paragraphes, réfs Notion.
+  function enrichir(t) {
+    var lignes = echap(t).split(/\r?\n/), html = '', liste = null;
+    function ligne(l) {
+      return l.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+              .replace(/`([^`]+)`/g, '<code>$1</code>')
+              .replace(/\b((?:BUG|IDEE|INIT|REQ|OKR)-PO-\d+)\b/g, '<span class="ref">$1</span>');
+    }
+    function fermer() { if (liste) { html += '</' + liste + '>'; liste = null; } }
+    lignes.forEach(function (l) {
+      var puce = l.match(/^\s*[-•*]\s+(.*)$/), num = l.match(/^\s*\d+[.)]\s+(.*)$/);
+      if (puce || num) {
+        var type = puce ? 'ul' : 'ol';
+        if (liste !== type) { fermer(); html += '<' + type + '>'; liste = type; }
+        html += '<li>' + ligne((puce || num)[1]) + '</li>';
+      } else if (l.trim() === '') { fermer(); }
+      else { fermer(); html += '<p>' + ligne(l.replace(/^#+\s*/, '')) + '</p>'; }
+    });
+    fermer();
+    return html;
+  }
+
+  function poster(feed, auteur, contenu, opts) {
+    opts = opts || {};
+    var el = document.createElement('article');
+    el.className = 'msg';
+    el.innerHTML =
+      '<div class="avatar" style="background:' + auteur.couleur + '" aria-hidden="true">' + auteur.initiales + '</div>' +
+      '<div><div><span class="who">' + echap(auteur.nom) + '</span>' + (auteur.bot ? '<span class="tag">APP</span>' : '') +
+      '<span class="time">' + heure() + '</span></div><div class="body"></div></div>';
+    var body = el.querySelector('.body');
+    if (opts.html) body.innerHTML = contenu; else body.innerHTML = enrichir(contenu);
+    if (opts.meta) { var m = document.createElement('div'); m.className = 'meta-line'; m.textContent = opts.meta; body.appendChild(m); }
+    if (opts.actions) {
+      var a = document.createElement('div'); a.className = 'actions';
+      opts.actions.forEach(function (act) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = act.label;
+        b.addEventListener('click', act.fn); a.appendChild(b);
+      });
+      body.appendChild(a);
+    }
+    $('feed-' + feed).appendChild(el);
+    defiler(feed);
+    return el;
+  }
+
+  function respiration(feed, texte) {
+    var el = poster(feed, ZEN, '<div class="breath"><i></i><span>' + echap(texte) + '</span></div>', { html: true });
+    return {
+      el: el,
+      dire: function (t) { var s = el.querySelector('.breath span'); if (s) s.textContent = t; },
+      remplacer: function (contenu, opts) {
+        opts = opts || {};
+        var body = el.querySelector('.body');
+        body.innerHTML = opts.html ? contenu : enrichir(contenu);
+        if (opts.actions) {
+          var a = document.createElement('div'); a.className = 'actions';
+          opts.actions.forEach(function (act) {
+            var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = act.label;
+            b.addEventListener('click', act.fn); a.appendChild(b);
+          });
+          body.appendChild(a);
+        }
+        defiler(opts.feed || vue);
+      }
+    };
+  }
+
+  function defiler(feed) { var f = $('feed-' + feed); f.scrollTop = f.scrollHeight; }
+
+  // ---------- navigation ----------
+  function ouvrir(v) {
+    vue = v;
+    Object.keys(VUES).forEach(function (k) { $('feed-' + k).hidden = k !== v; });
+    document.querySelectorAll('.nav button').forEach(function (b) { b.setAttribute('aria-current', String(b.dataset.view === v)); });
+    $('title').textContent = VUES[v].titre;
+    $('topic').textContent = VUES[v].sujet;
+    $('mobile-nav').value = v;
+    input.placeholder = VUES[v].placeholder;
+    $('persona-wrap').hidden = v !== 'remontees';
+    majBouton();
+    defiler(v);
+    input.focus();
+  }
+  document.querySelectorAll('.nav button').forEach(function (b) { b.addEventListener('click', function () { ouvrir(b.dataset.view); }); });
+  $('mobile-nav').addEventListener('change', function (e) { ouvrir(e.target.value); });
+
+  function majBouton() { send.disabled = !input.value.trim() || occupe[vue]; }
+  input.addEventListener('input', function () {
+    majBouton();
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 180) + 'px';
+  });
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!send.disabled) $('composer').requestSubmit(); }
+  });
+
+  $('composer').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var texte = input.value.trim();
+    if (!texte || occupe[vue]) return;
+    input.value = ''; input.style.height = 'auto';
+    if (vue === 'remontees') remonter(texte); else demander(texte);
+    majBouton();
+  });
+
+  // ---------- appels n8n ----------
+  function appeler(url, donnees, delai) {
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var minuteur = ctrl ? setTimeout(function () { ctrl.abort(); }, delai) : null;
+    return fetch(url, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(donnees), signal: ctrl ? ctrl.signal : undefined
+    }).then(function (r) {
+      if (minuteur) clearTimeout(minuteur);
+      return r.text().then(function (t) {
+        var json = null;
+        try { json = t ? JSON.parse(t) : {}; } catch (err) { json = { texte: t }; }
+        if (!r.ok) {
+          var detail = (json && (json.message || (json.error && json.error.message))) || t || ('code ' + r.status);
+          var e = new Error(detail); e.status = r.status; throw e;
+        }
+        return json;
+      });
+    });
+  }
+
+  function raison(err, quoi) {
+    if (err && err.status === 404) return quoi + " n'est pas publié dans n8n (adresse introuvable).";
+    if (err && err.name === 'AbortError') return 'n8n met trop de temps à répondre.';
+    if (err && err.status) return 'n8n a répondu une erreur : ' + err.message;
+    return "n8n ne répond pas sur " + BASE + ". Vérifiez que le conteneur Docker tourne.";
+  }
+
+  // Canal # remontées-produit → workflow 2 → nouvelle requête Notion
+  function remonter(texte) {
+    var p = PERSONAS[Number(persona.value)];
+    poster('remontees', p, texte);
+    occupe.remontees = true; majBouton();
+    var attente = respiration('remontees', 'ZenPM enregistre la demande…');
+    appeler(URL_REQUETE, { message: texte, demandeur: p.demandeur, origine: p.origine, canal: 'Messagerie' }, 30000)
+      .then(function (page) {
+        if (Array.isArray(page)) page = page[0] || {};
+        var uid = page && page.properties && page.properties['Réf'] && page.properties['Réf'].unique_id;
+        var ref = uid && uid.number ? (uid.prefix ? uid.prefix + '-' : '') + uid.number : null;
+        var question = ref ? 'Qu\'est devenue la demande ' + ref + ' ?' : 'Qu\'est devenue la dernière demande de ' + p.demandeur + ' ?';
+        attente.remplacer(
+          'Merci ' + p.nom + ', c\'est noté' + (ref ? ' : **' + ref + '**' : '') + '.\n' +
+          'Je l\'analyse à la prochaine passe : bug ou idée, doublon ou non, priorité et classement. ' +
+          'Demandez-moi en message privé ce qu\'elle est devenue.',
+          { feed: 'remontees', actions: [{ label: 'Suivre avec ZenPM', fn: function () { ouvrir('zenpm'); input.value = question; majBouton(); } }] });
+        setStatut(true);
+      })
+      .catch(function (err) {
+        attente.remplacer('<p class="error">Demande non enregistrée. ' + echap(raison(err, 'Le workflow 2 (formulaire)')) + '</p>', { html: true, feed: 'remontees' });
+        if (!err.status) setStatut(false);
+      })
+      .then(function () { occupe.remontees = false; majBouton(); });
+  }
+
+  // Message privé ZenPM → workflow 3 (agent)
+  function demander(texte) {
+    poster('zenpm', MOI, texte);
+    occupe.zenpm = true; majBouton();
+    var attente = respiration('zenpm', 'ZenPM réfléchit…');
+    var etapes = ['ZenPM lit les bugs et les idées dans Notion…', 'ZenPM recoupe les demandes…', 'ZenPM prépare sa réponse…'];
+    var i = 0, rot = setInterval(function () { attente.dire(etapes[Math.min(i++, etapes.length - 1)]); }, 6000);
+    appeler(URL_CHAT, { action: 'sendMessage', sessionId: sessionId, chatInput: texte }, 180000)
+      .then(function (r) {
+        if (Array.isArray(r)) r = r[0] || {};
+        var rep = r.output || r.text || r.texte || (r.json && r.json.output) || 'Je n\'ai pas de réponse à vous donner.';
+        attente.remplacer(rep, { feed: 'zenpm' });
+        setStatut(true);
+      })
+      .catch(function (err) {
+        attente.remplacer('<p class="error">' + echap(raison(err, 'Le workflow 3 (chat)')) + '</p>', { html: true, feed: 'zenpm' });
+        if (!err.status) setStatut(false);
+      })
+      .then(function () { clearInterval(rot); occupe.zenpm = false; majBouton(); });
+  }
+
+  function setStatut(ok) {
+    $('status').className = 'status ' + (ok ? 'ok' : 'ko');
+    $('status-text').innerHTML = ok ? 'ZenPM connecté à <b>n8n</b>' : 'n8n injoignable';
+  }
+
+  // ---------- contenu d'accueil ----------
+  var jour = document.createElement('div'); jour.className = 'day'; jour.textContent = "Aujourd'hui";
+  $('feed-remontees').appendChild(jour);
+  poster('remontees', ZEN,
+    'Bonjour 👋 Je suis **ZenPM**. Postez ici les retours que vous recevez : un client bloqué, un bug signalé en support, une idée remontée par les ops.\n' +
+    'Choisissez au nom de qui vous publiez, j\'enregistre la demande dans Notion et je la trie à la prochaine analyse.',
+    { actions: [
+      { label: 'Exemple : un bug', fn: function () { input.value = "Depuis ce matin, le bouton « Dupliquer le projet » ne fait rien chez Atelier Nova, ils doivent tout recréer à la main."; majBouton(); input.focus(); } },
+      { label: 'Exemple : une idée', fn: function () { input.value = "Plusieurs clients aimeraient recevoir chaque lundi un récapitulatif par email des tâches en retard de leurs projets."; majBouton(); input.focus(); } }
+    ] });
+
+  var jour2 = jour.cloneNode(true); $('feed-zenpm').appendChild(jour2);
+  var exemples = ["Qu'est-ce qui a changé depuis la dernière analyse ?", 'Quels sont les 3 bugs à traiter en priorité, et pourquoi ?',
+                  "Pourquoi le mode hors connexion est-il rattaché à l'initiative terrain ?", "Et si l'effort du chemin critique passait à 2 semaines ?"];
+  poster('zenpm', ZEN,
+    'Bonjour ! Je suis **ZenPM**, votre assistant de priorisation. Je lis les bugs, les idées, les initiatives et les demandes dans Notion, sans rien modifier : je propose, vous décidez.',
+    { actions: exemples.map(function (q) { return { label: q, fn: function () { if (!occupe.zenpm) demander(q); } }; }) });
+
+  $('status-text').textContent = 'n8n · ' + BASE.replace(/^https?:\/\//, '');
+  ouvrir('remontees');
+})();
+</script>
+</body>
+</html>

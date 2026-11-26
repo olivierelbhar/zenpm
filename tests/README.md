@@ -28,5 +28,6 @@ curl http://localhost:8765/test/state                 # état des bases simulée
 2. **Deuxième analyse** après des actions du PM (glisser-déposer de deux idées vers une autre initiative, verrouillage d'une idée avec un effort modifié) et 6 nouvelles demandes : les rattachements du PM sont conservés, l'idée verrouillée n'est pas réévaluée mais recule au classement (▼ 8), le remerciement est ignoré, les évolutions ▲ ▼ s'affichent.
 3. **Troisième analyse sans nouvelle demande** : le workflow s'arrête tout de suite, sans aucun appel à Claude ni écriture.
 4. **Formulaire** : une soumission crée une requête « Nouveau » au canal « Formulaire ».
+5. **Messagerie d'équipe** (workflows 2 et 3 publiés, `n8n start`) : la page s'ouvre sur `/webhook/zenpm` ; un message posté dans # remontées-produit crée une requête « Nouveau » au canal « Messagerie », avec le bon demandeur et la bonne origine, et la page affiche sa réf ; une question en message privé obtient la réponse de l'agent. Testé dans Chrome, page servie par n8n et ouverte comme fichier, en largeur ordinateur et téléphone.
 
 Pour simuler une action du PM : `PATCH /test/page/idee/<titre>` avec `{"initiative": "<nom>"}` ou `{"Verrouillé PO": {"checkbox": true}}` ; pour ajouter une demande : `POST /test/add_request` avec `{"titre": "...", "message": "..."}`.
