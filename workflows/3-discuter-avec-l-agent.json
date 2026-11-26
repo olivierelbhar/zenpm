@@ -14,7 +14,7 @@
           "allowedOrigins": "*"
         }
       },
-      "id": "e99cc610-3645-436f-b446-508318ca0983",
+      "id": "068a2560-4184-4fe5-ae6c-07feab7a1440",
       "name": "💬 Chat de ZenPM",
       "type": "@n8n/n8n-nodes-langchain.chatTrigger",
       "typeVersion": 1.1,
@@ -31,7 +31,7 @@
           "maxIterations": 10
         }
       },
-      "id": "10ac3e5b-d18e-4863-9623-df2dd0e2a577",
+      "id": "a8cbcf36-aedc-4268-a42f-e433a7591492",
       "name": "🤖 Agent ZenPM",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 2.2,
@@ -48,13 +48,15 @@
           "value": "claude-sonnet-5-5"
         },
         "options": {
-          "maxTokensToSample": 8000
+          "maxTokensToSample": 8000,
+          "thinkingMode": "adaptive",
+          "effort": "low"
         }
       },
-      "id": "adae16cf-efd5-485c-8f6e-c9e904e6979e",
+      "id": "ecd6e192-f280-4da8-a083-51d6913c30ff",
       "name": "Claude",
       "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
-      "typeVersion": 1.3,
+      "typeVersion": 1.5,
       "position": [
         80,
         560
@@ -70,7 +72,7 @@
       "parameters": {
         "contextWindowLength": 10
       },
-      "id": "c017e97a-4248-4261-971b-05aee9f92aff",
+      "id": "b3960d86-074f-433e-bef3-225c94cb8bd7",
       "name": "Mémoire de la conversation",
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.3,
@@ -94,7 +96,7 @@
         "simple": true,
         "options": {}
       },
-      "id": "7730a994-913a-44b5-8dc1-5fa51a114981",
+      "id": "193a1bf5-23b0-42c1-bb34-078706de2ca0",
       "name": "Lire les bugs",
       "type": "n8n-nodes-base.notionTool",
       "typeVersion": 2.2,
@@ -124,7 +126,7 @@
         "simple": true,
         "options": {}
       },
-      "id": "39648485-ce62-4b99-aacf-21702df398f6",
+      "id": "87fd5d5f-512e-49c8-af32-7e4b1e31300e",
       "name": "Lire les idées",
       "type": "n8n-nodes-base.notionTool",
       "typeVersion": 2.2,
@@ -154,7 +156,7 @@
         "simple": true,
         "options": {}
       },
-      "id": "0b3eaab4-34ec-46a8-9980-ca3c002d6b99",
+      "id": "867367ab-5c19-4acc-b7d4-7aebf7bcca03",
       "name": "Lire les initiatives",
       "type": "n8n-nodes-base.notionTool",
       "typeVersion": 2.2,
@@ -184,7 +186,7 @@
         "simple": true,
         "options": {}
       },
-      "id": "846329eb-5c5d-41d7-91c6-4d05df0316b9",
+      "id": "bac64bc7-1361-40ea-abdc-1bc7ff76f7b9",
       "name": "Lire les demandes",
       "type": "n8n-nodes-base.notionTool",
       "typeVersion": 2.2,
@@ -214,7 +216,7 @@
         "simple": true,
         "options": {}
       },
-      "id": "be1f5d44-d89e-4a39-a435-7a160c2168ab",
+      "id": "f5b55d5e-b5ef-4eea-962d-6e476dd6963e",
       "name": "Lire les OKR",
       "type": "n8n-nodes-base.notionTool",
       "typeVersion": 2.2,
@@ -231,7 +233,7 @@
     },
     {
       "parameters": {},
-      "id": "9ea937e3-a9a6-43a4-adec-3f9c4c7d3840",
+      "id": "9c8b0ee9-2fe2-4cb3-bc23-02876629d54a",
       "name": "Calculatrice",
       "type": "@n8n/n8n-nodes-langchain.toolCalculator",
       "typeVersion": 1,
@@ -246,8 +248,8 @@
         "width": 600,
         "height": 220
       },
-      "id": "29bf603d-84ae-4afd-af67-f6122ff6e6aa",
-      "name": "Note 54599",
+      "id": "36e486df-8d9e-40ba-816c-7aaca5557543",
+      "name": "Note 19e18",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -261,7 +263,7 @@
         "responseMode": "responseNode",
         "options": {}
       },
-      "id": "f822bf78-3cf7-493e-8115-cce0839707b1",
+      "id": "17bfc606-f2d3-43d2-ac43-bbefbded88fb",
       "name": "🖥 Messagerie · ouvrir la page",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -288,7 +290,7 @@
           }
         }
       },
-      "id": "08b0f586-487f-4906-b5e3-9f68a1e32bda",
+      "id": "47570f1a-2ce0-4a7d-8d60-6073370f7a42",
       "name": "🖥 Envoyer la messagerie",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -303,8 +305,8 @@
         "width": 600,
         "height": 140
       },
-      "id": "2aa94656-2df9-4e39-8cf7-580c80055681",
-      "name": "Note 6f54e",
+      "id": "92fc03c0-271b-48e5-b975-8a24b230cd31",
+      "name": "Note eb00c",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
