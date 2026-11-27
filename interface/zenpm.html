@@ -63,6 +63,8 @@
   .dm-ava { width: 20px; height: 20px; border-radius: 4px; display: grid; place-items: center; color: #fff; font-size: 11px; font-weight: 900; position: relative; }
   .dm-ava.on::after { content: ""; position: absolute; right: -3px; bottom: -3px; width: 9px; height: 9px; border-radius: 50%;
                       background: var(--green); border: 2px solid var(--aubergine); }
+  .nav a.nav-link { display: flex; align-items: center; gap: 8px; padding: 3px 10px; border-radius: 6px; color: var(--side-text); text-decoration: none; font-size: 15px; }
+  .nav a.nav-link:hover { background: var(--aubergine-hover); color: #fff; }
   .side-foot { margin-top: auto; padding: 12px 16px; font-size: 12px; color: #A895A8; border-top: 1px solid rgba(255,255,255,.12); line-height: 1.4; }
   .side-foot .conn { display: block; margin-bottom: 6px; color: var(--side-text); }
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #A895A8; margin-right: 6px; vertical-align: 1px; }
@@ -172,6 +174,12 @@
     <ul class="nav">
       <li><button data-view="zenpm" aria-current="false"><span class="dm-ava on" style="background:#2BAC76">Z</span>ZenPM <span class="app-tag" style="margin-left:4px">APP</span></button></li>
     </ul>
+    <div id="bloc-notion" hidden>
+      <h2>Raccourcis</h2>
+      <ul class="nav">
+        <li><a class="nav-link" id="lien-notion" target="_blank" rel="noopener"><span class="hash">↗</span>Backlog dans Notion</a></li>
+      </ul>
+    </div>
     <div class="side-foot">
       <span class="conn"><span class="dot" id="status"></span><span id="status-text">n8n local</span></span>
       SLAQ n'a aucun lien avec une célèbre messagerie. Toute ressemblance est purement ironique.
@@ -224,6 +232,9 @@
   var BASE = location.protocol.indexOf('http') === 0 ? location.protocol + '//' + location.host : 'http://localhost:5678';
   var URL_REQUETE = BASE + '/webhook/zenpm-requete';
   var URL_CHAT = BASE + '/webhook/zenpm-chat/chat';
+  var URL_ANALYSER = BASE + '/webhook/zenpm-analyser';
+  // Lien public (lecture seule) vers le backlog Notion. Laisser vide pour masquer le lien.
+  var LIEN_NOTION = 'https://mellow-equinox-1c7.notion.site/ZenPM-Use-case-Thiga-42475cfc944d81ebb78afbd99b9966a2';
 
   var PERSONAS = [
     { nom: 'Julie (Customer care)', prenom: 'Julie', demandeur: 'Julie (Customer care)', origine: 'Customer care', couleur: '#7C3085', initiales: 'J' },
@@ -429,8 +440,10 @@
         var question = ref ? "Qu'est devenue la demande " + ref + ' ?' : "Qu'est devenue la dernière demande de " + p.demandeur + ' ?';
         attente.remplacer(
           'Merci ' + p.prenom + ' 🙏 C\'est dans Notion' + (ref ? ' sous **' + ref + '**' : '') + '.\n' +
-          'Je l\'analyse à la prochaine passe : bug ou idée, doublon ou non, priorité, classement. Pas de panique, pas de réunion.',
-          { actions: [{ label: 'Suivre avec ZenPM', primary: true, fn: function () { ouvrir('zenpm'); input.value = question; majBouton(); } }],
+          'Je l\'analyse dans les 2 minutes : bug ou idée, doublon ou non, priorité, classement. Pas de panique, pas de réunion. ' +
+          'Pressé ? Lancez l\'analyse tout de suite.',
+          { actions: [{ label: 'Analyser maintenant', primary: true, fn: analyser },
+                      { label: 'Suivre avec ZenPM', fn: function () { ouvrir('zenpm'); input.value = question; majBouton(); } }],
             reactions: [['🧘', 1], ['👀', 1]] });
         setStatut(true);
       })
@@ -439,6 +452,26 @@
         if (!err.status) setStatut(false);
       })
       .then(function () { occupe.remontees = false; majBouton(); });
+  }
+
+  // Bouton « Analyser maintenant » → workflow 1, sans attendre le passage automatique
+  var analyseLancee = 0;
+  function analyser() {
+    if (Date.now() - analyseLancee < 20000) return;   // un clic suffit
+    analyseLancee = Date.now();
+    var attente = meditation('remontees', 'ZenPM se met en position du lotus…');
+    appeler(URL_ANALYSER, { origine: 'SLAQ' }, 20000)
+      .then(function () {
+        attente.remplacer('Analyse lancée 🧘 Comptez **1 à 3 minutes** : je trie, j\'évalue et je reclasse. ' +
+          'Ensuite, demandez-moi en message direct ce qui a changé.',
+          { actions: [{ label: 'Demander à ZenPM', primary: true, fn: function () { ouvrir('zenpm'); input.value = "Qu'est-ce qui a changé depuis la dernière analyse ?"; majBouton(); } }] });
+        setStatut(true);
+      })
+      .catch(function (err) {
+        analyseLancee = 0;
+        attente.remplacer('<p class="error">Analyse non lancée. ' + echap(raison(err, "Le workflow 1 (analyse)")) + '</p>', { html: true });
+        if (!err.status) setStatut(false);
+      });
   }
 
   // Message direct ZenPM → workflow 3 (agent)
@@ -473,7 +506,7 @@
   poster('remontees', ZEN,
     'Bienvenue dans #remontées-produit 👋 Je suis **ZenPM**.\n' +
     'Postez ici ce que vous remontent les clients : un bug, une idée, un cri du cœur. Choisissez au nom de qui vous publiez, ' +
-    'j\'enregistre dans Notion et je trie à la prochaine analyse. Vous n\'avez plus besoin de taguer le PM en majuscules.',
+    'j\'enregistre dans Notion et je trie toutes les 2 minutes. Vous n\'avez plus besoin de taguer le PM en majuscules.',
     { ilya: 42, reactions: [['🧘', 4], ['🙌', 2]],
       actions: [
         { label: 'Exemple : un bug', fn: function () { input.value = "Depuis ce matin, le bouton « Dupliquer le projet » ne fait rien chez Atelier Nova, ils doivent tout recréer à la main."; majBouton(); input.focus(); } },
@@ -498,6 +531,7 @@
     { actions: exemples.map(function (q) { return { label: q, fn: function () { if (!occupe.zenpm) demander(q); } }; }) });
 
   $('status-text').textContent = 'n8n · ' + BASE.replace(/^https?:\/\//, '');
+  if (LIEN_NOTION) { $('lien-notion').href = LIEN_NOTION; $('bloc-notion').hidden = false; }
   ouvrir('remontees');
 })();
 </script>

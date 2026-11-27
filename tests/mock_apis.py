@@ -4,10 +4,12 @@ Reproduit les bases Notion (Requêtes, Bugs, Idées, Initiatives, OKR), leurs re
 et leurs formules (Score, Priorité, Bonus OKR, Score RICE, MoSCoW), pour vérifier les deux classements.
 Le faux Claude répond par mots-clés : il sert à tester la tuyauterie, pas la qualité de l'analyse.
 """
+import asyncio
 import copy
 import csv
 import itertools
 import json
+import os
 import re
 import uuid
 from datetime import date
@@ -270,7 +272,8 @@ def fake_bug(prompt):
             "resume": f"Dysfonctionnement : {sujet_titre(prompt)}", "etapes": ["Se connecter", "Reproduire l'action décrite"],
             "attendu": "La fonctionnalité marche.", "observe": "Elle échoue.",
             "criteres": ["Étant donné le scénario du ticket, quand on le rejoue, alors aucune erreur n'apparaît."],
-            "points": 3, "justification_estimation": "Simulation.", "infos_a_collecter": ["Navigateur et heure"]}
+            "points": 3, "justification_estimation": "Simulation.", "infos_a_collecter": ["Navigateur et heure"],
+            "signal_incident": g == 4 and not c, "raison_incident": "Bloquant sans contournement (simulation)." if g == 4 and not c else ""}
 
 
 def fake_idee(prompt):
@@ -299,6 +302,7 @@ def fake_idee(prompt):
 @app.post("/anthropic/v1/messages")
 async def messages(request: Request):
     body = await request.json()
+    await asyncio.sleep(float(os.environ.get("MOCK_DELAY", "0")))   # simule la lenteur de Claude (test du verrou)
     choice = body.get("tool_choice") or {}
     if choice.get("type") in ("tool", "any"):  # comme les modèles Claude récents
         return JSONResponse({"type": "error", "error": {"type": "invalid_request_error",

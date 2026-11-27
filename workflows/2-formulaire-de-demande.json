@@ -43,7 +43,7 @@
           "formSubmittedText": "Merci, votre demande a bien été transmise à l'équipe produit."
         }
       },
-      "id": "5b9fbd44-f817-42aa-9983-cf286e8b44a2",
+      "id": "247e7ca5-d9fa-4c34-8848-921ee9402f2e",
       "name": "📝 Formulaire de demande",
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
@@ -51,7 +51,7 @@
         0,
         300
       ],
-      "webhookId": "4fb2ea8c-0164-4bc4-9110-e7f09b5da309"
+      "webhookId": "fe0b1111-eb1b-4128-af15-7c5a315ff214"
     },
     {
       "parameters": {
@@ -62,7 +62,7 @@
           "allowedOrigins": "*"
         }
       },
-      "id": "9549822e-095e-4ce5-92c1-0fbb5d9c1333",
+      "id": "fd585782-78dd-40ff-ac57-fe1db4da7c98",
       "name": "💬 Messagerie · nouvelle demande",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -79,7 +79,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "01b146da-853e-4647-978b-18dd1ef7fb5c",
+              "id": "7e3e2170-79e4-4bfc-a803-ca6f4dc0d5b5",
               "name": "db_requetes",
               "value": "42475cfc944d818397a5df8e36446e70",
               "type": "string"
@@ -89,7 +89,7 @@
         "options": {},
         "includeOtherFields": true
       },
-      "id": "5fd3c80d-75b3-4c78-bed6-851ce1ba3553",
+      "id": "7749ce0b-f9f4-4ea3-b3da-9e82f15b2c72",
       "name": "⚙️ Paramètres",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -104,7 +104,7 @@
       "parameters": {
         "jsCode": "// Transforme une demande en requête Notion au statut « Nouveau ».\n// Deux portes d'entrée : le formulaire n8n, ou la messagerie d'équipe (interface/zenpm.html).\nconst r = $input.first().json;\nconst b = r.body && typeof r.body === 'object' ? r.body : null;   // reçu par le webhook de la messagerie\nconst message = String((b ? b.message : r['Votre message']) || '').trim();\nif (!message) throw new Error('Message vide : rien à enregistrer.');\nconst origines = ['Client', 'Customer care', 'Ops'];\nconst origine = String((b ? b.origine : r['Vous êtes']) || 'Client');\nconst premierePhrase = message.split(/(?<=[.!?])\\s/)[0];\nconst titre = premierePhrase.length <= 60 ? premierePhrase : premierePhrase.slice(0, 59) + '…';\nconst texte = t => [{ text: { content: String(t).slice(0, 2000) } }];\nreturn [{ json: { notion_body: {\n  parent: { database_id: $('⚙️ Paramètres').first().json.db_requetes },\n  properties: {\n    'Titre': { title: texte(titre) },\n    'Message': { rich_text: texte(message) },\n    'Demandeur': { rich_text: texte((b ? b.demandeur : r['Votre nom et votre entreprise']) || 'Anonyme') },\n    'Origine': { select: { name: origines.includes(origine) ? origine : 'Client' } },\n    'Canal': { select: { name: b ? 'Messagerie' : 'Formulaire' } },\n    'Date': { date: { start: new Date().toISOString().slice(0, 10) } },\n    'Statut': { status: { name: 'Nouveau' } },\n  },\n} } }];"
       },
-      "id": "e087da7e-c862-404f-8279-f36cfdf89d68",
+      "id": "03dd4a5a-0fee-4459-8ea2-8bfea1762993",
       "name": "🧹 Préparer la requête",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -133,7 +133,7 @@
         "jsonBody": "={{ JSON.stringify($json.notion_body) }}",
         "options": {}
       },
-      "id": "3a1af70a-976b-4074-b2b9-7238143e8a19",
+      "id": "95c08c51-539d-4c4e-93fd-7e129d499be3",
       "name": "📥 Notion · Créer la requête",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -159,8 +159,8 @@
         "width": 560,
         "height": 220
       },
-      "id": "1fccdc17-15be-401a-b2af-322843319e42",
-      "name": "Note 6a220",
+      "id": "a7ce0f06-f54d-40f0-b328-72706dc58f23",
+      "name": "Note f82b3",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [

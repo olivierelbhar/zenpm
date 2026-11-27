@@ -166,7 +166,8 @@ SCHEMA_TRI = {
 SCHEMA_BUG = {
     "type": "object",
     "required": ["gravite", "portee", "contournement", "justification", "confiance", "questions_ouvertes",
-                 "resume", "etapes", "attendu", "observe", "criteres", "points", "justification_estimation", "infos_a_collecter"],
+                 "resume", "etapes", "attendu", "observe", "criteres", "points", "justification_estimation", "infos_a_collecter",
+                 "signal_incident", "raison_incident"],
     "properties": {
         "gravite": {"type": "integer", "minimum": 1, "maximum": 4, "description": "1 cosmétique, 2 mineur, 3 majeur, 4 bloquant"},
         "portee": {"type": "integer", "minimum": 1, "maximum": 3, "description": "1 quelques utilisateurs, 2 une partie des clients, 3 tous ou un gros compte"},
@@ -180,6 +181,8 @@ SCHEMA_BUG = {
         "criteres": {**LISTE, "description": "Critères de validation du correctif, format Gherkin"},
         "points": POINTS, "justification_estimation": {"type": "string"},
         "infos_a_collecter": LISTE,
+        "signal_incident": {"type": "boolean", "description": "true si ce bug ressemble à un incident de production en cours, à déclarer dans l'outil d'incident"},
+        "raison_incident": {"type": "string", "description": "Si signal_incident : les indices en une phrase (clients touchés, blocage, depuis quand). Sinon chaîne vide"},
     },
 }
 
@@ -212,6 +215,9 @@ SCHEMA_FEATURE = {
 SYSTEME = ("=Tu assistes le Product Owner d'une startup SaaS qui édite un outil de gestion de projet. Tu travailles en français. "
            "Tu proposes, le PO décide : tes sorties sont des propositions argumentées, jamais des décisions. "
            "Quand une information manque, tu le dis, tu baisses ton niveau de confiance et tu listes les questions à poser. "
+           "Niveau de confiance de ton évaluation : « Haute » si plusieurs requêtes concordantes donnent des faits précis ; "
+           "« Moyenne » si tu t'appuies sur une seule source ou sur une hypothèse importante ; "
+           "« Basse » si une information clé manque ou si les requêtes se contredisent. "
            "Une estimation est une estimation : tu ne présentes jamais un chiffre inventé comme un fait.\n\n"
            "Contexte produit :\n{{ " + PARAM + ".contexte_produit }}")
 
@@ -239,6 +245,9 @@ Tu fournis uniquement les éléments d'entrée : le score et la priorité sont c
 - portée : 1 quelques utilisateurs, 2 une partie des clients, 3 tous les utilisateurs ou un gros compte entier
 - contournement : existe-t-il un moyen raisonnable de continuer à travailler ?
 Plusieurs requêtes sur le même bug augmentent la portée probable. Une perte de données ou une équipe entière à l'arrêt est bloquante.
+
+Signal d'incident : un incident n'est pas un bug du backlog, c'est une panne en production qui se gère hors sprint, dans l'outil d'incident, par l'astreinte. Tu ne le déclares pas : tu le signales.
+Mets signal_incident à true seulement si les indices se cumulent : plusieurs clients ou une équipe entière touchés, un blocage sans contournement, et un vocabulaire de rupture récente (« depuis ce matin », « depuis la mise à jour », « plus personne ne peut »). Un bug ancien, isolé ou contournable n'est pas un incident. Dans raison_incident, résume les indices en une phrase.
 
 Ticket : résumé, étapes de reproduction probables (à confirmer), attendu, observé, critères de validation du correctif au format Gherkin, estimation en points avec une justification courte, informations à demander au support ou au client.
 
@@ -298,10 +307,15 @@ const requetes = $('📥 Notion · Lire les requêtes').first().json.results.map
   canal: p.properties['Canal']?.select?.name || '',
   date: p.properties['Date']?.date?.start || '',
   statut: p.properties['Statut']?.status?.name || '',
+  prise: p.properties['Prise en charge']?.date?.start || '',
   sujets: [...(p.properties['Bug']?.relation || []), ...(p.properties['Idée']?.relation || [])].map(r => r.id),
 }));
 
-const nouvelles = requetes.filter(r => r.statut === 'Nouveau');
+// Une requête « Nouveau » déjà prise en charge par une analyse en cours est laissée de côté (verrou),
+// sauf si cette prise en charge date de plus de 15 minutes : l'analyse précédente a sans doute échoué.
+const VERROU_MS = 15 * 60 * 1000;
+const libre = r => !r.prise || Date.now() - new Date(r.prise).getTime() > VERROU_MS;
+const nouvelles = requetes.filter(r => r.statut === 'Nouveau' && libre(r));
 if (nouvelles.length === 0) return [];   // rien de nouveau : l'analyse s'arrête ici
 
 const lireSujet = (p, type, champBesoin) => ({
@@ -337,6 +351,19 @@ return [{ json: {
   texte_okr: okrActifs.map(o => `- ${o.ref} | ${o.objectif} | KR : ${o.kr}`).join('\n') || '(aucun OKR actif)',
   texte_initiatives: initiatives.map(i => `- ${i.ref} | ${i.nature} | ${i.nom} | ${i.statut} | couvre : ${i.couvre}`).join('\n') || '(aucune initiative)',
 }}];
+"""
+
+JS_VERROU = r"""
+// Marque tout de suite les requêtes prises en charge : une analyse lancée en parallèle les ignorera.
+const maintenant = new Date().toISOString();
+return $('🧹 Préparer les données').first().json.nouvelles.map(r => ({ json: {
+  request_id: r.id, notion_body: { properties: { 'Prise en charge': { date: { start: maintenant } } } },
+} }));
+"""
+
+JS_REPRENDRE = r"""
+// Le verrou est posé : on reprend les données préparées pour le tri.
+return [$('🧹 Préparer les données').first()];
 """
 
 JS_CONTROLER_TRI = r"""
@@ -483,6 +510,8 @@ return $input.all().map((item, i) => {
     'Ticket (étapes, attendu, critères)': { rich_text: texte(ticket) },
     'Questions ouvertes': { rich_text: texte(liste([...(r.questions_ouvertes || []), ...(r.infos_a_collecter || [])])) },
     'Estimation (points)': { number: r.points },
+    'Signal incident': { checkbox: Boolean(r.signal_incident) },
+    'Raison du signal': { rich_text: texte(r.signal_incident ? r.raison_incident : '') },
     'Dernière analyse': { date: { start: new Date().toISOString() } },
   } } } };
 });
@@ -591,7 +620,12 @@ a = Flow("ZenPM · 1. Analyser les requêtes")
 a.add(
     {"parameters": {}, "id": nid(), "name": "▶️ Lancer l'analyse", "type": "n8n-nodes-base.manualTrigger", "typeVersion": 1, "position": [0, 300]},
     {"parameters": {"rule": {"interval": [{"field": "minutes", "minutesInterval": 2}]}}, "id": nid(), "name": "⏱ Toutes les 2 minutes",
-     "type": "n8n-nodes-base.scheduleTrigger", "typeVersion": 1.2, "position": [0, 480], "disabled": True},
+     "type": "n8n-nodes-base.scheduleTrigger", "typeVersion": 1.2, "position": [0, 480],
+     "notes": "Actif dès que le workflow est publié", "notesInFlow": True},
+    {"parameters": {"httpMethod": "POST", "path": "zenpm-analyser", "responseMode": "onReceived", "options": {"allowedOrigins": "*"}},
+     "id": nid(), "name": "💬 SLAQ · Analyser maintenant", "type": "n8n-nodes-base.webhook", "typeVersion": 2,
+     "position": [0, 660], "webhookId": "zenpm-analyser",
+     "notes": "Bouton « Analyser maintenant » de la messagerie", "notesInFlow": True},
     setnode(P, [220, 380], {
         "notion_api": NOTION_API, "claude_api": CLAUDE_API, "modele": MODELE,
         "db_requetes": DB_REQUETES, "db_bugs": DB_BUGS, "db_idees": DB_IDEES,
@@ -604,58 +638,64 @@ a.add(
     lire_db("🧭 Notion · Lire les initiatives", [1100, 380], "db_initiatives"),
     lire_db("🎯 Notion · Lire les OKR", [1320, 380], "db_okr"),
     code("🧹 Préparer les données", [1540, 380], JS_PREPARER, notes="S'arrête s'il n'y a rien de nouveau"),
-    setnode("📝 Prompt · Trier et regrouper", [1760, 380], {
+    code("🔒 Préparer le verrou", [1540, 600], JS_VERROU),
+    patch_page("🔒 Notion · Verrouiller les requêtes", [1760, 600], "request_id", notes="Évite qu'une analyse parallèle les traite en double"),
+    {**code("🔓 Reprendre les données", [1980, 600], JS_REPRENDRE), "executeOnce": True},
+    setnode("📝 Prompt · Trier et regrouper", [2200, 600], {
         "systeme": SYSTEME, "prompt": PROMPT_TRI, "outil": "tri",
         "format_de_reponse": json.dumps(SCHEMA_TRI, ensure_ascii=False, indent=1),
     }, notes="Consignes et format de réponse imposé"),
-    claude_http("🧠 Claude · Trier et regrouper", [1980, 380], notes="Bug ou idée, zone, doublons regroupés"),
-    code("✅ Contrôler le tri", [2200, 300], JS_CONTROLER_TRI, notes="Refuse une réponse incomplète ou inventée"),
-    notion_http("🗂 Notion · Créer ou compléter le sujet", [2420, 300], "={{ $json.sujet_id_existant ? 'PATCH' : 'POST' }}",
+    claude_http("🧠 Claude · Trier et regrouper", [2200, 380], notes="Bug ou idée, zone, doublons regroupés"),
+    code("✅ Contrôler le tri", [2420, 160], JS_CONTROLER_TRI, notes="Refuse une réponse incomplète ou inventée"),
+    notion_http("🗂 Notion · Créer ou compléter le sujet", [2640, 160], "={{ $json.sujet_id_existant ? 'PATCH' : 'POST' }}",
                 "={{ " + PARAM + ".notion_api }}/pages{{ $json.sujet_id_existant ? '/' + $json.sujet_id_existant : '' }}",
                 "={{ JSON.stringify($json.notion_body) }}", notes="Nouveau bug ou nouvelle idée, ou sujet existant"),
-    code("🔗 Préparer la mise à jour des requêtes", [2640, 300], JS_REQUETES),
-    patch_page("📝 Notion · Rattacher les requêtes", [2860, 300], "request_id", notes="Statut Analysé + lien vers le bug ou l'idée"),
-    code("🚫 Préparer les requêtes ignorées", [2200, 600], JS_IGNOREES),
-    patch_page("📝 Notion · Marquer les requêtes ignorées", [2420, 600], "request_id"),
-    code("📦 Préparer l'évaluation des sujets", [3080, 300], JS_PREPARER_EVAL, notes="Saute les sujets verrouillés par le PO"),
+    code("🔗 Préparer la mise à jour des requêtes", [2860, 160], JS_REQUETES),
+    patch_page("📝 Notion · Rattacher les requêtes", [3080, 160], "request_id", notes="Statut Analysé + lien vers le bug ou l'idée"),
+    code("🚫 Préparer les requêtes ignorées", [2420, 420], JS_IGNOREES),
+    patch_page("📝 Notion · Marquer les requêtes ignorées", [2640, 420], "request_id"),
+    code("📦 Préparer l'évaluation des sujets", [3300, 160], JS_PREPARER_EVAL, notes="Saute les sujets verrouillés par le PO"),
     {"parameters": {"conditions": {"options": {"caseSensitive": True, "leftValue": "", "typeValidation": "strict"},
                                    "conditions": [{"id": nid(), "leftValue": "={{ $json.type }}", "rightValue": "Bug",
                                                    "operator": {"type": "string", "operation": "equals"}}], "combinator": "and"},
                     "options": {}},
-     "id": nid(), "name": "🔀 Bug ou idée ?", "type": "n8n-nodes-base.if", "typeVersion": 2, "position": [3300, 300]},
-    setnode("📝 Prompt · Évaluer le bug", [3520, 180], {
+     "id": nid(), "name": "🔀 Bug ou idée ?", "type": "n8n-nodes-base.if", "typeVersion": 2, "position": [3520, 300]},
+    setnode("📝 Prompt · Évaluer le bug", [3740, 180], {
         "systeme": SYSTEME, "prompt": PROMPT_BUG, "outil": "evaluation_bug",
         "format_de_reponse": json.dumps(SCHEMA_BUG, ensure_ascii=False, indent=1)}),
-    claude_http("🧠 Claude · Évaluer le bug et rédiger le ticket", [3740, 180], notes="Gravité, portée, contournement + ticket"),
-    code("🧾 Préparer l'écriture (bug)", [3960, 180], JS_ECRIRE_BUG),
-    setnode("📝 Prompt · Évaluer la feature", [3520, 440], {
+    claude_http("🧠 Claude · Évaluer le bug et rédiger le ticket", [3960, 180], notes="Gravité, portée, contournement + ticket"),
+    code("🧾 Préparer l'écriture (bug)", [4180, 180], JS_ECRIRE_BUG),
+    setnode("📝 Prompt · Évaluer la feature", [3740, 440], {
         "systeme": SYSTEME, "prompt": PROMPT_FEATURE, "outil": "evaluation_feature",
         "format_de_reponse": json.dumps(SCHEMA_FEATURE, ensure_ascii=False, indent=1)}),
-    claude_http("🧠 Claude · Évaluer l'idée et rédiger la story", [3740, 440], notes="RICE + OKR + initiative + story + INVEST"),
-    code("🧾 Préparer l'écriture (idée)", [3960, 440], JS_ECRIRE_FEATURE, notes="N'écrase jamais l'initiative choisie par le PM"),
-    patch_page("📝 Notion · Écrire l'évaluation", [4180, 300], "sujet_id", notes="Notion calcule score et priorité"),
-    lire_db("🔄 Notion · Relire les bugs", [4400, 300], "db_bugs", notes="Avec les scores calculés"),
-    lire_db("🔄 Notion · Relire les idées", [4620, 300], "db_idees"),
-    code("📊 Calculer les deux classements", [4840, 300], JS_CLASSEMENT, notes="Bugs par criticité, idées par RICE"),
-    patch_page("📝 Notion · Écrire le classement", [5060, 300], "sujet_id"),
+    claude_http("🧠 Claude · Évaluer l'idée et rédiger la story", [3960, 440], notes="RICE + OKR + initiative + story + INVEST"),
+    code("🧾 Préparer l'écriture (idée)", [4180, 440], JS_ECRIRE_FEATURE, notes="N'écrase jamais l'initiative choisie par le PM"),
+    patch_page("📝 Notion · Écrire l'évaluation", [4400, 300], "sujet_id", notes="Notion calcule score et priorité"),
+    lire_db("🔄 Notion · Relire les bugs", [4620, 300], "db_bugs", notes="Avec les scores calculés"),
+    lire_db("🔄 Notion · Relire les idées", [4840, 300], "db_idees"),
+    code("📊 Calculer les deux classements", [5060, 300], JS_CLASSEMENT, notes="Bugs par criticité, idées par RICE"),
+    patch_page("📝 Notion · Écrire le classement", [5280, 300], "sujet_id"),
     note("## ZenPM · analyse des requêtes\nLit les nouvelles requêtes dans Notion et les fait trier par Claude : "
          "les bugs vont dans le kanban des bugs, les features deviennent des idées de product discovery, rattachées à une initiative ou un bet. "
          "Chaque sujet est évalué, puis les deux classements sont recalculés.\n\n"
          "**Claude estime, Notion calcule, le PO décide** : scores, priorités et MoSCoW sont des formules Notion que le PO peut lire et modifier.",
          [-40, -20], 700, 260),
     note("### 1. Comprendre\nLecture de Notion, tri bug / idée, zone produit, regroupement des doublons. "
-         "Le nœud ✅ refuse toute réponse qui oublie une requête, invente un sujet ou une zone.", [1520, 60], 680, 170, color=5),
+         "Le nœud ✅ refuse toute réponse qui oublie une requête, invente un sujet ou une zone. "
+         "Le verrou 🔒 marque les requêtes prises en charge : deux analyses simultanées ne créent jamais de doublons.", [1520, -60], 900, 190, color=5),
     note("### 2. Arbitrer et formaliser\nUn bug et une idée ne s'évaluent pas pareil : gravité × portée d'un côté, "
          "RICE + OKR de l'autre. Claude rédige le ticket ou la user story, et propose l'initiative de l'idée. "
-         "Un rattachement fait par le PM (glisser-déposer) n'est jamais écrasé.", [3280, -100], 720, 190, color=4),
+         "Un rattachement fait par le PM (glisser-déposer) n'est jamais écrasé.", [3500, -100], 720, 190, color=4),
     note("### 3. Reprioriser\nNotion recalcule les scores ; n8n produit deux classements (bugs par criticité, idées par RICE) "
-         "et note l'évolution (▲ ▼ 🆕) par rapport à avant l'analyse.", [4380, 60], 700, 150, color=6),
+         "et note l'évolution (▲ ▼ 🆕) par rapport à avant l'analyse.", [4600, 60], 700, 150, color=6),
 )
 a.link("▶️ Lancer l'analyse", P)
 a.link("⏱ Toutes les 2 minutes", P)
+a.link("💬 SLAQ · Analyser maintenant", P)
 a.chain(P, "📥 Notion · Lire les requêtes", "🐞 Notion · Lire les bugs", "💡 Notion · Lire les idées",
         "🧭 Notion · Lire les initiatives", "🎯 Notion · Lire les OKR",
-        "🧹 Préparer les données", "📝 Prompt · Trier et regrouper", "🧠 Claude · Trier et regrouper")
+        "🧹 Préparer les données", "🔒 Préparer le verrou", "🔒 Notion · Verrouiller les requêtes",
+        "🔓 Reprendre les données", "📝 Prompt · Trier et regrouper", "🧠 Claude · Trier et regrouper")
 a.link("🧠 Claude · Trier et regrouper", "✅ Contrôler le tri")
 a.link("🧠 Claude · Trier et regrouper", "🚫 Préparer les requêtes ignorées")
 a.chain("✅ Contrôler le tri", "🗂 Notion · Créer ou compléter le sujet", "🔗 Préparer la mise à jour des requêtes",
@@ -740,7 +780,7 @@ Comment c'est organisé (comme Jira) :
 - L'agent d'analyse rattache chaque nouvelle idée à l'initiative ou au bet le plus adapté. Le PM corrige par glisser-déposer ; un rattachement fait par le PM n'est jamais modifié par l'agent.
 
 Tes outils :
-- « Lire les bugs » : rang, évolution, priorité (P0 à P3), score, gravité, portée, contournement, ticket, statut.
+- « Lire les bugs » : rang, évolution, priorité (P0 à P3), score, gravité, portée, contournement, ticket, statut, signal d'incident et sa raison.
 - « Lire les idées » : rang, évolution, priorité (High, Medium, Low), MoSCoW, score RICE et ses éléments, initiative, lien OKR, user story, statut.
 - « Lire les initiatives » : initiatives et bets, ce qu'ils couvrent, idées rattachées, score cumulé, OKR.
 - « Lire les demandes » : les requêtes des clients, du customer care et des ops, avec le message d'origine et le bug ou l'idée rattaché.
@@ -751,6 +791,8 @@ Comment les priorités sont calculées (formules Notion fixées par le PO) :
 - Bug : score = gravité (1 à 4) × portée (1 à 3), +1 s'il n'y a pas de contournement. P0 dès 10, P1 dès 7, P2 dès 4, sinon P3.
 - Idée : score RICE = Reach × Impact × Confidence / Effort, × 1,5 si lien « Fort » avec un OKR actif. High dès 300, Medium dès 80, sinon Low ; sous 15, Won't.
 - Deux classements séparés : on ne compare jamais le score d'un bug à celui d'une idée, ce sont deux échelles différentes.
+
+Incidents : un bug qui porte un « Signal incident » ressemble à une panne de production en cours. Un incident n'entre pas dans le backlog : il se déclare dans l'outil d'incident et se traite hors sprint, par l'astreinte. Quand on te demande les priorités ou ce qui a changé, cite d'abord les signaux d'incident avec leur raison, et rappelle que la déclaration est une décision humaine.
 
 Arbitrer la capacité entre bugs et idées : les P0 passent avant tout, les P1 entrent dans le sprint en cours ; ensuite, une part de capacité réservée aux bugs (par exemple 20 %, à confirmer avec le PO) et le reste pour les idées les mieux classées des initiatives actives. Rappelle que c'est une règle à valider par le PO.
 

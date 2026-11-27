@@ -49,6 +49,7 @@ Cibles proposées, à confirmer après quelques semaines d'usage avec un vrai PM
 - Pas de réponse automatique aux clients.
 - Pas de connexion directe à Jira dans le prototype : Notion simule le kanban Jira et Jira Product Discovery.
 - Pas d'analyse de données d'usage réelles : le reach est estimé à partir du contexte produit.
+- Pas de gestion d'incident : l'agent signale un bug qui ressemble à une panne en cours, mais la déclaration, la sévérité et la communication restent dans l'outil d'incident (incident.io, par exemple), entre les mains de l'astreinte.
 
 ## 5. La solution
 
@@ -101,6 +102,14 @@ En tant que PM, je veux que chaque demande soit classée et rapprochée des dema
 En tant que PM, je veux une criticité argumentée et un ticket prêt afin de décider vite si le bug entre dans le sprint.
 - Étant donné un bug, quand il est évalué, alors gravité, portée et contournement sont renseignés avec une justification qui cite les requêtes.
 - Étant donné un bug bloquant pour un gros compte sans contournement, quand Notion calcule, alors il est P0 et en tête du kanban.
+
+### F3 bis. Signaler un incident probable
+En tant que PM, je veux être alerté quand des remontées ressemblent à une panne en cours afin que l'astreinte la déclare sans attendre le prochain tri du backlog.
+- Étant donné plusieurs clients bloqués, sans contournement, avec un vocabulaire de rupture récente (« depuis ce matin », « depuis la mise à jour »), quand le bug est évalué, alors « Signal incident » est coché avec la raison.
+- Étant donné un bug ancien, isolé ou contournable, quand il est évalué, alors aucun signal n'est levé.
+- Étant donné un signal, quand le PM interroge ZenPM sur les priorités, alors le signal est cité en premier, avec le rappel que la déclaration est une décision humaine.
+
+Pourquoi un signal et pas une déclaration : bugs, idées et incidents sont trois circuits. Le backlog, c'est ce qu'on choisit de faire ; l'incident, c'est ce qui nous choisit. Il se traite hors sprint, avec ses propres règles. Les remontées clients sont un capteur précieux pour les pannes que le monitoring ne voit pas (un export qui tourne dans le vide, des dates décalées), mais l'agent n'a ni la vitesse ni la légitimité pour déclarer.
 
 ### F4. Évaluer une idée et la rattacher à une initiative
 En tant que PM, je veux que chaque idée soit estimée en RICE et rangée dans la bonne initiative afin de piloter par pari plutôt que par liste.
