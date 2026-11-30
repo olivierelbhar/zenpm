@@ -57,7 +57,7 @@ outils/gen_workflows.py         Le script qui génère les fichiers de workflows
 - Docker Desktop, pour lancer n8n gratuitement sur votre machine.
 
 ### 1. Dupliquer l'espace Notion
-1. Ouvrez le modèle ZenPM (lien fourni avec ce dépôt) et cliquez sur **Dupliquer** pour le copier dans votre espace.
+1. Ouvrez le [modèle ZenPM](https://mellow-equinox-1c7.notion.site/ZenPM-Use-case-Thiga-42475cfc944d81ebb78afbd99b9966a2) et cliquez sur **Dupliquer** (en haut à droite) pour le copier dans votre espace. Il contient les requêtes de démo, déjà analysées.
 2. Sur notion.so/profile/integrations, créez une intégration interne et copiez son jeton.
 3. Sur la page « ZenPM — Use case Thiga » dupliquée : menu ••• → **Connexions** → ajoutez votre intégration. Sans cette étape, n8n reçoit « object not found ».
 4. Notez l'identifiant de chaque base. Ouvrez la base en pleine page et copiez son lien : l'identifiant est la suite de 32 caractères avant le `?`. Il vous en faut cinq : Requêtes entrantes, Bugs (kanban), Idées (Product Discovery), Initiatives et bets, OKR.
