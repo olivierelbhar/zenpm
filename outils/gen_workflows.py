@@ -27,8 +27,8 @@ CONTEXTE = CONTEXTE.split("\n", 4)[-1].strip()  # sans le titre ni l'avertisseme
 # Identifiants n8n : --cred-notion <id> --cred-claude <id> relie les nœuds aux identifiants d'une instance précise
 # (l'id se lit à la fin de l'adresse de l'identifiant dans n8n). Sans ces options, il faut les choisir à la main après l'import.
 _opt = lambda k, d: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
-CRED_NOTION = {"notionApi": {"id": _opt("--cred-notion", "zenpmNotion"), "name": "Notion · ZenPM"}}
-CRED_CLAUDE = {"anthropicApi": {"id": _opt("--cred-claude", "zenpmClaude"), "name": "Claude · ZenPM"}}
+CRED_NOTION = {"notionApi": {"id": _opt("--cred-notion", "zenpmNotion"), "name": _opt("--cred-notion-name", "Notion · ZenPM")}}
+CRED_CLAUDE = {"anthropicApi": {"id": _opt("--cred-claude", "zenpmClaude"), "name": _opt("--cred-claude-name", "Claude · ZenPM")}}
 
 P = "⚙️ Paramètres"
 PARAM = "$('" + P + "').first().json"
@@ -627,7 +627,7 @@ a.add(
      "notes": "Actif dès que le workflow est publié", "notesInFlow": True},
     {"parameters": {"httpMethod": "POST", "path": "zenpm-analyser", "responseMode": "onReceived", "options": {"allowedOrigins": "*"}},
      "id": nid(), "name": "💬 SLAQ · Analyser maintenant", "type": "n8n-nodes-base.webhook", "typeVersion": 2,
-     "position": [0, 660], "webhookId": "zenpm-analyser",
+     "position": [0, 660], "webhookId": nid(),
      "notes": "Bouton « Analyser maintenant » de la messagerie", "notesInFlow": True},
     setnode(P, [220, 380], {
         "notion_api": NOTION_API, "claude_api": CLAUDE_API, "modele": MODELE,
@@ -756,7 +756,7 @@ f.add(
      "position": [0, 300], "webhookId": nid()},
     {"parameters": {"httpMethod": "POST", "path": "zenpm-requete", "responseMode": "lastNode", "options": {"allowedOrigins": "*"}},
      "id": nid(), "name": "💬 Messagerie · nouvelle demande", "type": "n8n-nodes-base.webhook", "typeVersion": 2,
-     "position": [0, 480], "webhookId": "zenpm-requete",
+     "position": [0, 480], "webhookId": nid(),
      "notes": "Reçoit les messages du canal # remontées-produit (interface/zenpm.html)", "notesInFlow": True},
     setnode(P, [220, 300], {"db_requetes": DB_REQUETES},
             notes="Identifiant de la base Requêtes entrantes"),
@@ -835,7 +835,12 @@ c.add(
                     "options": {"title": "ZenPM", "subtitle": "Votre assistant de priorisation", "inputPlaceholder": "Posez votre question…",
                                 "allowedOrigins": "*"}},
      "id": nid(), "name": "💬 Chat de ZenPM", "type": "@n8n/n8n-nodes-langchain.chatTrigger", "typeVersion": 1.1,
-     "position": [0, 300], "webhookId": "zenpm-chat"},
+     "position": [0, 300], "webhookId": nid()},
+    {"parameters": {"httpMethod": "POST", "path": "zenpm-dialogue", "responseMode": "lastNode", "options": {"allowedOrigins": "*"}},
+     "id": nid(), "name": "💬 SLAQ · question à ZenPM", "type": "n8n-nodes-base.webhook", "typeVersion": 2,
+     "position": [0, 120], "webhookId": nid(), "notes": "Messages directs à ZenPM depuis SLAQ", "notesInFlow": True},
+    setnode("💬 SLAQ · préparer la question", [180, 120],
+            {"chatInput": "={{ $json.body.chatInput }}", "sessionId": "={{ $json.body.sessionId }}"}, keep=False),
     {"parameters": {"options": {"systemMessage": AGENT_SYSTEM, "maxIterations": 10}},
      "id": nid(), "name": "🤖 Agent ZenPM", "type": "@n8n/n8n-nodes-langchain.agent", "typeVersion": 2.2, "position": [360, 300]},
     {"parameters": {"model": {"__rl": True, "mode": "id", "value": MODELE}, "options": {"maxTokensToSample": 8000, "thinkingMode": "adaptive", "effort": "low"}},
@@ -851,7 +856,7 @@ c.add(
          "Ouvrez le chat avec le lien public du nœud 💬 (workflow publié).", [-40, 0], 600, 220),
     {"parameters": {"path": "zenpm", "responseMode": "responseNode", "options": {}},
      "id": nid(), "name": "🖥 Messagerie · ouvrir la page", "type": "n8n-nodes-base.webhook", "typeVersion": 2,
-     "position": [0, 860], "webhookId": "zenpm-page",
+     "position": [0, 860], "webhookId": nid(),
      "notes": "http://localhost:5678/webhook/zenpm", "notesInFlow": True},
     {"parameters": {"respondWith": "text", "responseBody": INTERFACE_HTML,
                     "options": {"responseHeaders": {"entries": [{"name": "Content-Type", "value": "text/html; charset=utf-8"}]}}},
@@ -864,6 +869,7 @@ c.add(
 )
 c.link("🖥 Messagerie · ouvrir la page", "🖥 Envoyer la messagerie")
 c.link("💬 Chat de ZenPM", "🤖 Agent ZenPM")
+c.chain("💬 SLAQ · question à ZenPM", "💬 SLAQ · préparer la question", "🤖 Agent ZenPM")
 c.link("Claude", "🤖 Agent ZenPM", kind="ai_languageModel")
 c.link("Mémoire de la conversation", "🤖 Agent ZenPM", kind="ai_memory")
 for t in [o[0] for o in OUTILS] + ["Calculatrice"]:
