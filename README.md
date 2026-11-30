@@ -3,7 +3,13 @@
 **Un agent IA qui trie les retours clients d'un SaaS B2B et aide le PM à prioriser.**
 Use case « Product Builder » Thiga, par Olivier Elbhar.
 
-> **Voir le résultat sans rien installer :** [le backlog analysé par ZenPM, dans Notion, en lecture seule](https://mellow-equinox-1c7.notion.site/ZenPM-Use-case-Thiga-42475cfc944d81ebb78afbd99b9966a2). Pour l'essayer, suivez l'installation ci-dessous (environ 30 minutes).
+> **Essayer sans rien installer**
+> 1. Ouvrez la messagerie **SLAQ** : https://n8n-production-de554ac5.up.railway.app/webhook/zenpm
+> 2. Postez une demande dans #remontées-produit (un bug, une idée), puis cliquez sur « Analyser maintenant ».
+> 3. Une à trois minutes plus tard, voyez-la triée, évaluée et classée dans le [backlog Notion](https://mellow-equinox-1c7.notion.site/ZenPM-Use-case-Thiga-42475cfc944d81ebb78afbd99b9966a2) : le bug dans le kanban, l'idée dans le board de discovery.
+> 4. En message direct, demandez à ZenPM ce qui a changé.
+>
+> L'installation chez vous (environ 30 minutes) est décrite plus bas.
 
 Les demandes arrivent de partout (emails, tickets, commentaires, formulaire). ZenPM :
 
@@ -76,6 +82,8 @@ Menu **Credentials** → **Add credential** :
 
 ### 4. Importer les workflows
 **Workflows** → **Import from File**, pour chacun des trois fichiers du dossier `workflows/`. Ouvrez-les et, dans **chaque** nœud Notion ou Claude, **choisissez** l'identifiant dans la liste, même si son nom est déjà affiché : à l'import, n8n affiche le nom mais ne relie pas l'identifiant (erreur « Credentials not found » sinon). Workflow 1 : 13 nœuds Notion et 3 nœuds Claude ; workflow 2 : 1 nœud ; workflow 3 : le nœud Claude et les 5 outils.
+
+Autre piège de l'import par l'interface : n8n peut remplacer le chemin des webhooks par un code aléatoire. Vérifiez le champ **Path** de ces nœuds et retapez-le si besoin : `zenpm-analyser` (workflow 1, « 💬 SLAQ · Analyser maintenant »), `zenpm-requete` (workflow 2, « 💬 Messagerie · nouvelle demande »), `zenpm-dialogue` et `zenpm` (workflow 3, « 💬 SLAQ · question à ZenPM » et « 🖥 Messagerie · ouvrir la page »).
 
 ### 5. Brancher vos bases Notion
 - **Workflow 1** : nœud **⚙️ Paramètres**, remplacez `db_requetes`, `db_bugs`, `db_idees`, `db_initiatives` et `db_okr` par vos identifiants.
