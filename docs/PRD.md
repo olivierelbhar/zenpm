@@ -95,7 +95,7 @@ En tant que membre du customer care, je veux déposer une demande dans un formul
 En tant que PM, je veux que chaque demande soit classée et rapprochée des demandes identiques afin de voir le poids réel de chaque besoin.
 - Étant donné trois demandes formulées différemment sur le Gantt mobile, quand l'analyse tourne, alors elles donnent une seule idée avec trois requêtes rattachées.
 - Étant donné une demande sur un bug déjà connu, quand l'analyse tourne, alors elle rejoint ce bug au lieu d'en créer un nouveau.
-- Étant donné un remerciement ou une question d'usage, quand l'analyse tourne, alors la requête passe en « Traité » avec la raison, sans sujet créé.
+- Étant donné un remerciement ou une question d'usage, quand l'analyse tourne, alors la requête passe en « Traité » avec la raison, sans sujet créé. Les questions d'usage alimenteront à terme un référentiel (voir F8).
 - Étant donné une réponse de Claude qui oublie une requête ou cite un sujet inexistant, quand elle est contrôlée, alors rien n'est écrit dans Notion et l'erreur est affichée.
 
 ### F3. Évaluer un bug et rédiger le ticket
@@ -131,6 +131,14 @@ En tant que PM, je veux poser des questions en langage naturel afin de comprendr
 En tant que PM, je veux que mes corrections soient respectées afin de faire confiance à l'outil.
 - Étant donné un sujet « Verrouillé PO », quand une nouvelle analyse tourne, alors ses valeurs ne sont pas réécrites mais les nouvelles demandes y sont rattachées.
 - Étant donné une formule modifiée par le PM, quand Notion recalcule, alors tous les scores suivent la nouvelle règle.
+
+### F8. Référentiel d'usage (évolution prévue)
+En tant que membre du customer care, je veux que les questions « comment faire ? » alimentent un référentiel afin que la prochaine personne trouve la réponse seule. En tant que PM, je veux voir quelles fonctions les utilisateurs ne trouvent pas afin de traiter la friction à la source.
+- Étant donné une demande qui n'est ni un bug ni une idée mais une question d'usage, quand l'analyse tourne, alors elle rejoint une fiche du référentiel (question reformulée, zone produit, nombre de demandes) au lieu de finir en bruit.
+- Étant donné une nouvelle fiche, quand elle est créée, alors ZenPM rédige un brouillon de réponse à partir du contexte produit, ou indique « à compléter » s'il ne sait pas ; le customer care valide avant toute publication.
+- Étant donné une même question posée au-delà d'un seuil (par exemple 5 fois en un mois), quand l'analyse tourne, alors ZenPM propose une idée de découvrabilité (« rendre la duplication de projet visible depuis la liste »), qui entre dans le classement RICE comme les autres.
+
+Pourquoi : une question qui revient n'est plus un sujet de documentation mais de dette UX. Le référentiel décharge le support ; le compteur révèle la friction au produit.
 
 ## 7. Exigences non fonctionnelles
 
