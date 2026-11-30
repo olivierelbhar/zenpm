@@ -43,7 +43,7 @@
           "formSubmittedText": "Merci, votre demande a bien été transmise à l'équipe produit."
         }
       },
-      "id": "966ea055-8912-4d77-bc0a-bd19d94f99b1",
+      "id": "247e7ca5-d9fa-4c34-8848-921ee9402f2e",
       "name": "📝 Formulaire de demande",
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
@@ -51,7 +51,7 @@
         0,
         300
       ],
-      "webhookId": "c5af7ff2-0097-4575-b6e1-c3803ace6a5a"
+      "webhookId": "fe0b1111-eb1b-4128-af15-7c5a315ff214"
     },
     {
       "parameters": {
@@ -62,7 +62,7 @@
           "allowedOrigins": "*"
         }
       },
-      "id": "6a2ccdba-f520-4200-b9ee-2be30ef46b19",
+      "id": "fd585782-78dd-40ff-ac57-fe1db4da7c98",
       "name": "💬 Messagerie · nouvelle demande",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -76,37 +76,10 @@
     },
     {
       "parameters": {
-        "mailbox": "INBOX",
-        "postProcessAction": "read",
-        "format": "simple",
-        "options": {
-          "customEmailConfig": "[\"UNSEEN\"]"
-        }
-      },
-      "id": "7edb5f4c-843e-44a3-9dcc-f1048c818150",
-      "name": "📧 Email · nouvelle demande",
-      "type": "n8n-nodes-base.emailReadImap",
-      "typeVersion": 2.2,
-      "position": [
-        0,
-        660
-      ],
-      "disabled": true,
-      "credentials": {
-        "imap": {
-          "id": "zenpmEmail",
-          "name": "Email · ZenPM"
-        }
-      },
-      "notes": "Désactivé par défaut : boîte dédiée à brancher (README)",
-      "notesInFlow": true
-    },
-    {
-      "parameters": {
         "assignments": {
           "assignments": [
             {
-              "id": "700de405-8712-4c97-a11a-d97ac6560976",
+              "id": "7e3e2170-79e4-4bfc-a803-ca6f4dc0d5b5",
               "name": "db_requetes",
               "value": "42475cfc944d818397a5df8e36446e70",
               "type": "string"
@@ -116,7 +89,7 @@
         "options": {},
         "includeOtherFields": true
       },
-      "id": "eab468e8-766a-4a40-b52d-8ba1facf4cb0",
+      "id": "7749ce0b-f9f4-4ea3-b3da-9e82f15b2c72",
       "name": "⚙️ Paramètres",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -129,9 +102,9 @@
     },
     {
       "parameters": {
-        "jsCode": "// Transforme chaque demande reçue en requête Notion au statut « Nouveau ».\n// Trois portes d'entrée : le formulaire n8n, la messagerie SLAQ (interface/zenpm.html) et une boîte email.\nconst db = $('⚙️ Paramètres').first().json.db_requetes;\nconst origines = ['Client', 'Customer care', 'Ops'];\nconst texte = t => [{ text: { content: String(t).slice(0, 2000) } }];\nconst titreDe = m => { const p = m.split(/(?<=[.!?])\\s/)[0].trim(); return p.length <= 60 ? p : p.slice(0, 59) + '…'; };\n\n// Un email : on garde le message du client, sans l'historique cité ni la signature.\nconst nettoyerEmail = (plain, html) => {\n  let t = plain || String(html || '').replace(/<(br|\\/p|\\/div)[^>]*>/gi, '\\n').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ');\n  t = t.split(/\\n-- ?\\n|\\n_{5,}|\\nLe .{5,80} a écrit ?:|\\nOn .{5,80} wrote:|\\n-{3,} ?(Message d'origine|Original Message)/i)[0];\n  return t.split('\\n').filter(l => !l.trim().startsWith('>')).map(l => l.trim()).join('\\n').replace(/[ \\t]+/g, ' ').replace(/\\n{3,}/g, '\\n\\n').trim();\n};\n\nconst sorties = [];\nfor (const it of $input.all()) {\n  const r = it.json;\n  const b = r.body && typeof r.body === 'object' ? r.body : null;           // messagerie SLAQ\n  const email = !b && (r.subject !== undefined || r.textPlain !== undefined || r.textHtml !== undefined);\n  let message, demandeur, origine, canal, titre;\n  if (email) {\n    const objet = String(r.subject || '').replace(/^((re|tr|fw|fwd)\\s*:\\s*)+/i, '').trim();\n    message = nettoyerEmail(r.textPlain, r.textHtml) || objet;\n    demandeur = String(r.from || 'Expéditeur inconnu');\n    origine = 'Client';\n    canal = 'Email';\n    titre = objet ? (objet.length <= 60 ? objet : objet.slice(0, 59) + '…') : titreDe(message);\n  } else {\n    message = String((b ? b.message : r['Votre message']) || '').trim();\n    demandeur = (b ? b.demandeur : r['Votre nom et votre entreprise']) || 'Anonyme';\n    origine = String((b ? b.origine : r['Vous êtes']) || 'Client');\n    canal = b ? 'Messagerie' : 'Formulaire';\n    titre = message ? titreDe(message) : '';\n  }\n  if (!message) continue;   // rien à enregistrer (email vide, formulaire vide)\n  sorties.push({ json: { notion_body: {\n    parent: { database_id: db },\n    properties: {\n      'Titre': { title: texte(titre) },\n      'Message': { rich_text: texte(message) },\n      'Demandeur': { rich_text: texte(demandeur) },\n      'Origine': { select: { name: origines.includes(origine) ? origine : 'Client' } },\n      'Canal': { select: { name: canal } },\n      'Date': { date: { start: new Date().toISOString().slice(0, 10) } },\n      'Statut': { status: { name: 'Nouveau' } },\n    },\n  } } });\n}\nif (sorties.length === 0) throw new Error('Message vide : rien à enregistrer.');\nreturn sorties;"
+        "jsCode": "// Transforme une demande en requête Notion au statut « Nouveau ».\n// Deux portes d'entrée : le formulaire n8n, ou la messagerie d'équipe (interface/zenpm.html).\nconst r = $input.first().json;\nconst b = r.body && typeof r.body === 'object' ? r.body : null;   // reçu par le webhook de la messagerie\nconst message = String((b ? b.message : r['Votre message']) || '').trim();\nif (!message) throw new Error('Message vide : rien à enregistrer.');\nconst origines = ['Client', 'Customer care', 'Ops'];\nconst origine = String((b ? b.origine : r['Vous êtes']) || 'Client');\nconst premierePhrase = message.split(/(?<=[.!?])\\s/)[0];\nconst titre = premierePhrase.length <= 60 ? premierePhrase : premierePhrase.slice(0, 59) + '…';\nconst texte = t => [{ text: { content: String(t).slice(0, 2000) } }];\nreturn [{ json: { notion_body: {\n  parent: { database_id: $('⚙️ Paramètres').first().json.db_requetes },\n  properties: {\n    'Titre': { title: texte(titre) },\n    'Message': { rich_text: texte(message) },\n    'Demandeur': { rich_text: texte((b ? b.demandeur : r['Votre nom et votre entreprise']) || 'Anonyme') },\n    'Origine': { select: { name: origines.includes(origine) ? origine : 'Client' } },\n    'Canal': { select: { name: b ? 'Messagerie' : 'Formulaire' } },\n    'Date': { date: { start: new Date().toISOString().slice(0, 10) } },\n    'Statut': { status: { name: 'Nouveau' } },\n  },\n} } }];"
       },
-      "id": "b8d0a964-2eee-4270-8dba-81c8caa4d1d9",
+      "id": "03dd4a5a-0fee-4459-8ea2-8bfea1762993",
       "name": "🧹 Préparer la requête",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -160,7 +133,7 @@
         "jsonBody": "={{ JSON.stringify($json.notion_body) }}",
         "options": {}
       },
-      "id": "7f12e683-8816-4931-93a1-ff59e654617d",
+      "id": "95c08c51-539d-4c4e-93fd-7e129d499be3",
       "name": "📥 Notion · Créer la requête",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -182,12 +155,12 @@
     },
     {
       "parameters": {
-        "content": "## Formulaire de demande\nUne page publique où un client, le customer care ou les ops déposent une demande. Elle arrive dans « Requêtes entrantes » au statut Nouveau, prête pour l'analyse.\n\nDeuxième porte d'entrée : le canal # remontées-produit de la messagerie d'équipe (interface/zenpm.html).\nTroisième : une boîte email dédiée (nœud 📧, désactivé par défaut) ; chaque email devient une requête, sans l'historique cité ni la signature.\n\nChez Believe, c'est l'équivalent du formulaire Slack des ops et du board du customer care. D'autres canaux (Zendesk, Intercom, Slack) se brancheraient de la même façon.",
+        "content": "## Formulaire de demande\nUne page publique où un client, le customer care ou les ops déposent une demande. Elle arrive dans « Requêtes entrantes » au statut Nouveau, prête pour l'analyse.\n\nDeuxième porte d'entrée : le canal # remontées-produit de la messagerie d'équipe (interface/zenpm.html).\n\nChez Believe, c'est l'équivalent du formulaire Slack des ops et du board du customer care. D'autres canaux (Gmail, Zendesk, Slack) se brancheraient de la même façon.",
         "width": 560,
-        "height": 240
+        "height": 220
       },
-      "id": "b9b15a29-9a94-4cd5-b744-7362f0230ea0",
-      "name": "Note 88e37",
+      "id": "a7ce0f06-f54d-40f0-b328-72706dc58f23",
+      "name": "Note f82b3",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -231,17 +204,6 @@
       ]
     },
     "💬 Messagerie · nouvelle demande": {
-      "main": [
-        [
-          {
-            "node": "⚙️ Paramètres",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "📧 Email · nouvelle demande": {
       "main": [
         [
           {

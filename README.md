@@ -91,16 +91,6 @@ Si le modèle Claude indiqué dans ⚙️ Paramètres (workflow 1) et dans le n�
 
 Pour rejouer la démo à zéro : supprimez les pages des bases Bugs et Idées, puis repassez les requêtes au statut « Nouveau ».
 
-### 7. Brancher une boîte email (facultatif)
-
-Le workflow 2 sait aussi relever une boîte email : chaque email reçu devient une requête (objet → titre, texte → message, expéditeur → demandeur, canal « Email »), sans l'historique cité ni la signature. Le nœud 📧 est désactivé par défaut.
-
-1. Créez une adresse dédiée (par exemple une adresse Gmail pour la démo) et activez la validation en deux étapes.
-2. Créez un **mot de passe d'application** : myaccount.google.com/apppasswords.
-3. Dans n8n, créez un identifiant **IMAP** nommé exactement `Email · ZenPM` : utilisateur = l'adresse, mot de passe = le mot de passe d'application, hôte `imap.gmail.com`, port `993`, SSL activé.
-4. Dans le workflow 2, sélectionnez le nœud 📧, réactivez-le (touche **D**), choisissez l'identifiant, enregistrez et republiez.
-5. Envoyez un email à cette adresse : il apparaît dans Requêtes en moins d'une minute, puis l'analyse le trie. Les newsletters et autres messages sans demande sont classés en bruit par le tri.
-
 ## Tester
 
 - **Avec le vrai Claude** : la table Notion « Cas de test » (et `docs/cas-de-test.md`) liste 12 cas pièges avec le résultat attendu. On saisit la requête par le formulaire, on lance l'analyse, on note le résultat.
