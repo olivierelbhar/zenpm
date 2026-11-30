@@ -24,8 +24,11 @@ CLAUDE_API = f"{TEST_BASE}/anthropic/v1" if TEST_BASE else "https://api.anthropi
 CONTEXTE = (Path(__file__).parent.parent / "contexte_produit.md").read_text(encoding="utf-8")
 CONTEXTE = CONTEXTE.split("\n", 4)[-1].strip()  # sans le titre ni l'avertissement
 
-CRED_NOTION = {"notionApi": {"id": "zenpmNotion", "name": "Notion · ZenPM"}}
-CRED_CLAUDE = {"anthropicApi": {"id": "zenpmClaude", "name": "Claude · ZenPM"}}
+# Identifiants n8n : --cred-notion <id> --cred-claude <id> relie les nœuds aux identifiants d'une instance précise
+# (l'id se lit à la fin de l'adresse de l'identifiant dans n8n). Sans ces options, il faut les choisir à la main après l'import.
+_opt = lambda k, d: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
+CRED_NOTION = {"notionApi": {"id": _opt("--cred-notion", "zenpmNotion"), "name": "Notion · ZenPM"}}
+CRED_CLAUDE = {"anthropicApi": {"id": _opt("--cred-claude", "zenpmClaude"), "name": "Claude · ZenPM"}}
 
 P = "⚙️ Paramètres"
 PARAM = "$('" + P + "').first().json"
