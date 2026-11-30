@@ -43,7 +43,7 @@
           "formSubmittedText": "Merci, votre demande a bien été transmise à l'équipe produit."
         }
       },
-      "id": "1dd14044-293d-4c53-a663-9dcc236dc0a6",
+      "id": "ccd0edc3-e9f8-4332-80fb-a271e790c6dd",
       "name": "📝 Formulaire de demande",
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
@@ -51,7 +51,7 @@
         0,
         300
       ],
-      "webhookId": "92ed098f-92ca-4bdb-b0b3-37556cf9536b"
+      "webhookId": "1c9bbec2-12c4-40be-9222-44ee7570b488"
     },
     {
       "parameters": {
@@ -62,7 +62,7 @@
           "allowedOrigins": "*"
         }
       },
-      "id": "7db80742-8149-46eb-933b-461301b6b5c8",
+      "id": "2ff463f7-1359-4703-9c20-061667e7e189",
       "name": "💬 Messagerie · nouvelle demande",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -70,7 +70,7 @@
         0,
         480
       ],
-      "webhookId": "69679f78-dc8e-498c-b0df-937ec3a4fe9d",
+      "webhookId": "f37e25f6-6aea-40ed-9b4c-46b7e61dda30",
       "notes": "Reçoit les messages du canal # remontées-produit (interface/zenpm.html)",
       "notesInFlow": true
     },
@@ -79,7 +79,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "7108faf9-4399-41d2-8602-9a67172e8b77",
+              "id": "029ed4db-f681-480c-b779-4fef4f467e36",
               "name": "db_requetes",
               "value": "42475cfc944d818397a5df8e36446e70",
               "type": "string"
@@ -89,7 +89,7 @@
         "options": {},
         "includeOtherFields": true
       },
-      "id": "d8c403d4-84b7-4abd-bc0a-3f478fd1b5eb",
+      "id": "fc367e72-51ef-4fa2-98a5-f75406e77447",
       "name": "⚙️ Paramètres",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -104,7 +104,7 @@
       "parameters": {
         "jsCode": "// Transforme une demande en requête Notion au statut « Nouveau ».\n// Deux portes d'entrée : le formulaire n8n, ou la messagerie d'équipe (interface/zenpm.html).\nconst r = $input.first().json;\nconst b = r.body && typeof r.body === 'object' ? r.body : null;   // reçu par le webhook de la messagerie\nconst message = String((b ? b.message : r['Votre message']) || '').trim();\nif (!message) throw new Error('Message vide : rien à enregistrer.');\nconst origines = ['Client', 'Customer care', 'Ops'];\nconst origine = String((b ? b.origine : r['Vous êtes']) || 'Client');\nconst premierePhrase = message.split(/(?<=[.!?])\\s/)[0];\nconst titre = premierePhrase.length <= 60 ? premierePhrase : premierePhrase.slice(0, 59) + '…';\nconst texte = t => [{ text: { content: String(t).slice(0, 2000) } }];\nreturn [{ json: { notion_body: {\n  parent: { database_id: $('⚙️ Paramètres').first().json.db_requetes },\n  properties: {\n    'Titre': { title: texte(titre) },\n    'Message': { rich_text: texte(message) },\n    'Demandeur': { rich_text: texte((b ? b.demandeur : r['Votre nom et votre entreprise']) || 'Anonyme') },\n    'Origine': { select: { name: origines.includes(origine) ? origine : 'Client' } },\n    'Canal': { select: { name: b ? 'Messagerie' : 'Formulaire' } },\n    'Date': { date: { start: new Date().toISOString().slice(0, 10) } },\n    'Statut': { status: { name: 'Nouveau' } },\n  },\n} } }];"
       },
-      "id": "247a7ff4-b48f-40a0-9f68-f80158047135",
+      "id": "33826fc5-965a-4593-8fb0-01707fc16f6d",
       "name": "🧹 Préparer la requête",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -133,7 +133,7 @@
         "jsonBody": "={{ JSON.stringify($json.notion_body) }}",
         "options": {}
       },
-      "id": "a6c56b77-e6e6-483a-9d13-fd51377b9592",
+      "id": "6de324f5-1ba6-4ca7-8645-bf442ff821c7",
       "name": "📥 Notion · Créer la requête",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -159,8 +159,8 @@
         "width": 560,
         "height": 220
       },
-      "id": "10575361-cf89-4181-9954-871c08c5a52c",
-      "name": "Note d8ed6",
+      "id": "9cee011c-019f-4eb0-9a48-6793195e5005",
+      "name": "Note 2fa24",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
