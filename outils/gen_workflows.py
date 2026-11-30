@@ -712,29 +712,56 @@ a.dump("1-analyser-les-requetes.json", "zenpmAnalyse")
 # =============================================================================== 2. Formulaire
 
 JS_FORM = r"""
-// Transforme une demande en requête Notion au statut « Nouveau ».
-// Deux portes d'entrée : le formulaire n8n, ou la messagerie d'équipe (interface/zenpm.html).
-const r = $input.first().json;
-const b = r.body && typeof r.body === 'object' ? r.body : null;   // reçu par le webhook de la messagerie
-const message = String((b ? b.message : r['Votre message']) || '').trim();
-if (!message) throw new Error('Message vide : rien à enregistrer.');
+// Transforme chaque demande reçue en requête Notion au statut « Nouveau ».
+// Trois portes d'entrée : le formulaire n8n, la messagerie SLAQ (interface/zenpm.html) et une boîte email.
+const db = $('⚙️ Paramètres').first().json.db_requetes;
 const origines = ['Client', 'Customer care', 'Ops'];
-const origine = String((b ? b.origine : r['Vous êtes']) || 'Client');
-const premierePhrase = message.split(/(?<=[.!?])\s/)[0];
-const titre = premierePhrase.length <= 60 ? premierePhrase : premierePhrase.slice(0, 59) + '…';
 const texte = t => [{ text: { content: String(t).slice(0, 2000) } }];
-return [{ json: { notion_body: {
-  parent: { database_id: $('⚙️ Paramètres').first().json.db_requetes },
-  properties: {
-    'Titre': { title: texte(titre) },
-    'Message': { rich_text: texte(message) },
-    'Demandeur': { rich_text: texte((b ? b.demandeur : r['Votre nom et votre entreprise']) || 'Anonyme') },
-    'Origine': { select: { name: origines.includes(origine) ? origine : 'Client' } },
-    'Canal': { select: { name: b ? 'Messagerie' : 'Formulaire' } },
-    'Date': { date: { start: new Date().toISOString().slice(0, 10) } },
-    'Statut': { status: { name: 'Nouveau' } },
-  },
-} } }];
+const titreDe = m => { const p = m.split(/(?<=[.!?])\s/)[0].trim(); return p.length <= 60 ? p : p.slice(0, 59) + '…'; };
+
+// Un email : on garde le message du client, sans l'historique cité ni la signature.
+const nettoyerEmail = (plain, html) => {
+  let t = plain || String(html || '').replace(/<(br|\/p|\/div)[^>]*>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ');
+  t = t.split(/\n-- ?\n|\n_{5,}|\nLe .{5,80} a écrit ?:|\nOn .{5,80} wrote:|\n-{3,} ?(Message d'origine|Original Message)/i)[0];
+  return t.split('\n').filter(l => !l.trim().startsWith('>')).map(l => l.trim()).join('\n').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+};
+
+const sorties = [];
+for (const it of $input.all()) {
+  const r = it.json;
+  const b = r.body && typeof r.body === 'object' ? r.body : null;           // messagerie SLAQ
+  const email = !b && (r.subject !== undefined || r.textPlain !== undefined || r.textHtml !== undefined);
+  let message, demandeur, origine, canal, titre;
+  if (email) {
+    const objet = String(r.subject || '').replace(/^((re|tr|fw|fwd)\s*:\s*)+/i, '').trim();
+    message = nettoyerEmail(r.textPlain, r.textHtml) || objet;
+    demandeur = String(r.from || 'Expéditeur inconnu');
+    origine = 'Client';
+    canal = 'Email';
+    titre = objet ? (objet.length <= 60 ? objet : objet.slice(0, 59) + '…') : titreDe(message);
+  } else {
+    message = String((b ? b.message : r['Votre message']) || '').trim();
+    demandeur = (b ? b.demandeur : r['Votre nom et votre entreprise']) || 'Anonyme';
+    origine = String((b ? b.origine : r['Vous êtes']) || 'Client');
+    canal = b ? 'Messagerie' : 'Formulaire';
+    titre = message ? titreDe(message) : '';
+  }
+  if (!message) continue;   // rien à enregistrer (email vide, formulaire vide)
+  sorties.push({ json: { notion_body: {
+    parent: { database_id: db },
+    properties: {
+      'Titre': { title: texte(titre) },
+      'Message': { rich_text: texte(message) },
+      'Demandeur': { rich_text: texte(demandeur) },
+      'Origine': { select: { name: origines.includes(origine) ? origine : 'Client' } },
+      'Canal': { select: { name: canal } },
+      'Date': { date: { start: new Date().toISOString().slice(0, 10) } },
+      'Statut': { status: { name: 'Nouveau' } },
+    },
+  } } });
+}
+if (sorties.length === 0) throw new Error('Message vide : rien à enregistrer.');
+return sorties;
 """
 
 f = Flow("ZenPM · 2. Formulaire de demande")
@@ -755,6 +782,12 @@ f.add(
      "id": nid(), "name": "💬 Messagerie · nouvelle demande", "type": "n8n-nodes-base.webhook", "typeVersion": 2,
      "position": [0, 480], "webhookId": "zenpm-requete",
      "notes": "Reçoit les messages du canal # remontées-produit (interface/zenpm.html)", "notesInFlow": True},
+    {"parameters": {"mailbox": "INBOX", "postProcessAction": "read", "format": "simple",
+                    "options": {"customEmailConfig": "[\"UNSEEN\"]"}},
+     "id": nid(), "name": "📧 Email · nouvelle demande", "type": "n8n-nodes-base.emailReadImap", "typeVersion": 2.2,
+     "position": [0, 660], "disabled": True,
+     "credentials": {"imap": {"id": "zenpmEmail", "name": "Email · ZenPM"}},
+     "notes": "Désactivé par défaut : boîte dédiée à brancher (README)", "notesInFlow": True},
     setnode(P, [220, 300], {"db_requetes": DB_REQUETES},
             notes="Identifiant de la base Requêtes entrantes"),
     code("🧹 Préparer la requête", [440, 300], JS_FORM),
@@ -762,12 +795,14 @@ f.add(
                 "={{ JSON.stringify($json.notion_body) }}", notes="Statut Nouveau"),
     note("## Formulaire de demande\nUne page publique où un client, le customer care ou les ops déposent une demande. "
          "Elle arrive dans « Requêtes entrantes » au statut Nouveau, prête pour l'analyse.\n\n"
-         "Deuxième porte d'entrée : le canal # remontées-produit de la messagerie d'équipe (interface/zenpm.html).\n\n"
+         "Deuxième porte d'entrée : le canal # remontées-produit de la messagerie d'équipe (interface/zenpm.html).\n"
+         "Troisième : une boîte email dédiée (nœud 📧, désactivé par défaut) ; chaque email devient une requête, sans l'historique cité ni la signature.\n\n"
          "Chez Believe, c'est l'équivalent du formulaire Slack des ops et du board du customer care. "
-         "D'autres canaux (Gmail, Zendesk, Slack) se brancheraient de la même façon.", [-40, 0], 560, 220),
+         "D'autres canaux (Zendesk, Intercom, Slack) se brancheraient de la même façon.", [-40, 0], 560, 240),
 )
 f.chain("📝 Formulaire de demande", P, "🧹 Préparer la requête", "📥 Notion · Créer la requête")
 f.link("💬 Messagerie · nouvelle demande", P)
+f.link("📧 Email · nouvelle demande", P)
 f.dump("2-formulaire-de-demande.json", "zenpmFormulaire")
 
 # =============================================================================== 3. Chat
