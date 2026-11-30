@@ -3,7 +3,7 @@
 **Un agent IA qui trie les retours clients d'un SaaS B2B et aide le PM à prioriser.**
 Use case « Product Builder » Thiga, par Olivier Elbhar.
 
-> **Essayer sans rien installer :** <!-- URL-EN-LIGNE --> (la messagerie SLAQ) · [le backlog dans Notion, en lecture seule](https://mellow-equinox-1c7.notion.site/ZenPM-Use-case-Thiga-42475cfc944d81ebb78afbd99b9966a2)
+> **Voir le résultat sans rien installer :** [le backlog analysé par ZenPM, dans Notion, en lecture seule](https://mellow-equinox-1c7.notion.site/ZenPM-Use-case-Thiga-42475cfc944d81ebb78afbd99b9966a2). Pour l'essayer, suivez l'installation ci-dessous (environ 30 minutes).
 
 Les demandes arrivent de partout (emails, tickets, commentaires, formulaire). ZenPM :
 
