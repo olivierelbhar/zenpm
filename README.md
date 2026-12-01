@@ -15,7 +15,9 @@ Use case « Product Builder » Thiga, par Olivier Elbhar.
 
 [![Aperçu de la démo animée de ZenPM](docs/demo/apercu.jpg)](docs/demo/zenpm-demo.mp4)
 
-Cliquez sur l'image pour lancer la vidéo (MP4, 1 min 28, sans son) : un bug et une idée postés dans SLAQ, triés et évalués par Claude, rangés dans le backlog Notion, puis la question du PM à ZenPM.
+Cliquez sur l'image pour lancer la vidéo (MP4, 1 min 28) : un bug et une idée postés dans SLAQ, triés et évalués par Claude, rangés dans le backlog Notion, puis la question du PM à ZenPM.
+
+Musique : Vil Drmz, « Yzakaia ».
 
 Les demandes arrivent de partout (emails, tickets, commentaires, formulaire). ZenPM :
 
