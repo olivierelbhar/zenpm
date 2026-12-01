@@ -11,6 +11,12 @@ Use case « Product Builder » Thiga, par Olivier Elbhar.
 >
 > L'installation chez vous (environ 30 minutes) est décrite plus bas.
 
+### La démo en 1 min 30
+
+[![Aperçu de la démo animée de ZenPM](docs/demo/apercu.jpg)](docs/demo/zenpm-demo.mp4)
+
+Cliquez sur l'image pour lancer la vidéo (MP4, 1 min 28, sans son) : un bug et une idée postés dans SLAQ, triés et évalués par Claude, rangés dans le backlog Notion, puis la question du PM à ZenPM.
+
 Les demandes arrivent de partout (emails, tickets, commentaires, formulaire). ZenPM :
 
 1. **trie** chaque demande : bug, idée de fonctionnalité, ou hors sujet (question, remerciement) ;
