@@ -13,7 +13,8 @@ Use case « Product Builder » Thiga, par Olivier Elbhar.
 
 ### La démo en 1 min 30
 
-[![Aperçu de la démo animée de ZenPM](docs/demo/apercu.jpg)](docs/demo/zenpm-demo.mp4)
+https://github.com/user-attachments/assets/fff7ed81-00b6-49fd-af06-20612764ac2d
+
 
 Cliquez sur l'image pour lancer la vidéo (MP4, 1 min 28) : un bug et une idée postés dans SLAQ, triés et évalués par Claude, rangés dans le backlog Notion, puis la question du PM à ZenPM.
 
