@@ -1,12 +1,12 @@
 # ZenPM 🧘
 
 **Un agent IA qui trie les retours clients d'un SaaS B2B et aide le PM à prioriser.**
-Un projet de product builder, par Olivier Elbhar.
+Use case « Product Builder » Thiga, par Olivier Elbhar.
 
 > **Essayer sans rien installer**
 > 1. Ouvrez la messagerie **SLAQ** : https://n8n-production-de554ac5.up.railway.app/webhook/zenpm
 > 2. Postez une demande dans #remontées-produit (un bug, une idée), puis cliquez sur « Analyser maintenant ».
-> 3. Une à trois minutes plus tard, voyez-la triée, évaluée et classée dans le [backlog Notion](https://mellow-equinox-1c7.notion.site/ZenPM-42475cfc944d81ebb78afbd99b9966a2) : le bug dans le kanban, l'idée dans le board de discovery.
+> 3. Une à trois minutes plus tard, voyez-la triée, évaluée et classée dans le [backlog Notion](https://mellow-equinox-1c7.notion.site/ZenPM-Use-case-Thiga-42475cfc944d81ebb78afbd99b9966a2) : le bug dans le kanban, l'idée dans le board de discovery.
 > 4. En message direct, demandez à ZenPM ce qui a changé.
 >
 > L'installation chez vous (environ 30 minutes) est décrite plus bas.
@@ -16,7 +16,7 @@ Un projet de product builder, par Olivier Elbhar.
 https://github.com/user-attachments/assets/fff7ed81-00b6-49fd-af06-20612764ac2d
 
 
-La vidéo (1 min 28) suit une demande de bout en bout : un bug et une idée postés dans SLAQ, triés et évalués par Claude, rangés dans le backlog Notion, puis la question du PM à ZenPM.
+Cliquez sur l'image pour lancer la vidéo (MP4, 1 min 28) : un bug et une idée postés dans SLAQ, triés et évalués par Claude, rangés dans le backlog Notion, puis la question du PM à ZenPM.
 
 Musique : Vil Drmz, « Yzakaia ».
 
@@ -72,9 +72,9 @@ outils/gen_workflows.py         Le script qui génère les fichiers de workflows
 - Docker Desktop, pour lancer n8n gratuitement sur votre machine.
 
 ### 1. Dupliquer l'espace Notion
-1. Ouvrez le [modèle ZenPM](https://mellow-equinox-1c7.notion.site/ZenPM-42475cfc944d81ebb78afbd99b9966a2) et cliquez sur **Dupliquer** (en haut à droite) pour le copier dans votre espace. Il contient les requêtes de démo, déjà analysées.
+1. Ouvrez le [modèle ZenPM](https://mellow-equinox-1c7.notion.site/ZenPM-Use-case-Thiga-42475cfc944d81ebb78afbd99b9966a2) et cliquez sur **Dupliquer** (en haut à droite) pour le copier dans votre espace. Il contient les requêtes de démo, déjà analysées.
 2. Sur notion.so/profile/integrations, créez une intégration interne et copiez son jeton.
-3. Sur la page « ZenPM » dupliquée : menu ••• → **Connexions** → ajoutez votre intégration. Sans cette étape, n8n reçoit « object not found ».
+3. Sur la page « ZenPM — Use case Thiga » dupliquée : menu ••• → **Connexions** → ajoutez votre intégration. Sans cette étape, n8n reçoit « object not found ».
 4. Notez l'identifiant de chaque base. Ouvrez la base en pleine page et copiez son lien : l'identifiant est la suite de 32 caractères avant le `?`. Il vous en faut cinq : Requêtes entrantes, Bugs (kanban), Idées (Product Discovery), Initiatives et bets, OKR.
 
 ### 2. Lancer n8n avec Docker
