@@ -6,7 +6,7 @@
 |---|---|
 | Statut | Prototype fonctionnel, premier lancement réel à faire |
 | Auteur | Olivier Elbhar, Senior PM |
-| Contexte | Use case « Product Builder » Thiga |
+| Contexte | Projet personnel de product builder |
 | Produit simulé | Cadence, SaaS B2B de gestion de projet (180 comptes, environ 4 000 utilisateurs actifs, 2 squads de 4 devs) |
 
 ## 1. Le problème
